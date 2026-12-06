@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 30</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 31</p>
   </div>
 </div>
 
@@ -386,7 +386,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=30;
+const VERSION=31;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -840,8 +840,11 @@ function drawGhost(t){
   else if(str>.35&&pk<.45){
     // grimasa se zaťatými zuby
     const h=10+16*str+30*o;ctx.fillStyle='#1e3a08';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(cx-hw,yL);ctx.quadraticCurveTo(cx,cy-h*.55,cx+hw,yR);ctx.quadraticCurveTo(cx,cy+h*.9,cx-hw,yL);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.save();ctx.clip();ctx.fillStyle='#f4ffd6';ctx.fillRect(cx-hw,cy-h,2*hw,h*(1+o*.2)-(o>.1?h*.2:0));ctx.fillRect(cx-hw,cy+h*.12+o*20,2*hw,h);
-    ctx.strokeStyle='#9fb07a';ctx.lineWidth=1.5;for(let k=-3;k<=3;k++){ctx.beginPath();ctx.moveTo(cx+k*hw/4,cy-h);ctx.lineTo(cx+k*hw/4,cy+h);ctx.stroke()}ctx.restore();
+    // zuby jako dva hladké oblouky (bez mřížky, která vypadala jako rovnátka), mezi nimi skus nebo škvíra
+    ctx.save();ctx.clip();const midY=(yL+yR)/2*.5+cy*.5+h*.12,gapH=2+o*h*.9;
+    ctx.fillStyle='#f4ffd6';ctx.fillRect(cx-hw-4,cy-h,2*hw+8,h*2.2);
+    ctx.fillStyle='#1e3a08';ctx.beginPath();ctx.moveTo(cx-hw,midY-gapH/2);ctx.quadraticCurveTo(cx,midY-gapH/2+4,cx+hw,midY-gapH/2);ctx.lineTo(cx+hw,midY+gapH/2);ctx.quadraticCurveTo(cx,midY+gapH/2+4,cx-hw,midY+gapH/2);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(30,58,8,.18)';ctx.fillRect(cx-hw-4,cy-h,2*hw+8,4);ctx.restore();
     ctx.strokeStyle='#2c5410';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(cx-hw,yL);ctx.quadraticCurveTo(cx,cy-h*.55,cx+hw,yR);ctx.quadraticCurveTo(cx,cy+h*.9,cx-hw,yL);ctx.stroke()}
   else if(o<.05&&PR.press>.6&&pk<.45){ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(cx-hw*.7,yL);ctx.lineTo(cx+hw*.7,yR);ctx.stroke()}
   else if(o<.05){ctx.lineWidth=5;ctx.beginPath();
