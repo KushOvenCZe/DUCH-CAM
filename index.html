@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 13</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 14</p>
   </div>
 </div>
 
@@ -377,7 +377,7 @@ class OneEuro{constructor(mc=1.2,b=.05,dc=1){this.mc=mc;this.b=b;this.dc=dc;this
 const PN=['open','wide','form','mx','bLi','bLo','bRi','bRo','yaw','pitch','jaw','puff','pucker'];
 const FX={};PN.forEach(n=>FX[n]=new OneEuro(n==='open'||n==='jaw'?2.2:1.2,n==='open'||n==='jaw'?.9:.3));
 const PR={};PN.forEach(n=>PR[n]=0);
-let NEU=null;try{NEU=JSON.parse(localStorage.getItem('duchNeutral2')||'null')}catch(e){}
+let NEU=null;try{NEU=JSON.parse(localStorage.getItem('duchNeutral3')||'null')}catch(e){}
 const neuOK=n=>n&&Object.values(n).every(Number.isFinite);if(!neuOK(NEU))NEU=null;
 let calib=null;
 const startCalib=()=>{calib={n:0,sum:{},until:0};$('#calibN').textContent=3;$('#calib').style.display='block'};
@@ -397,17 +397,17 @@ function rig(r,t){
   const m=measure(r),ts=t/1000;
   if(calib){if(!calib.until)calib.until=t+3000;for(const k in m)calib.sum[k]=(calib.sum[k]||0)+m[k];calib.n++;
     const left=Math.ceil((calib.until-t)/1000);$('#calibN').textContent=Math.max(1,left);
-    if(t>calib.until&&calib.n>10){const N={};for(const k in m)N[k]=calib.sum[k]/calib.n;if(neuOK(N)){NEU=N;try{localStorage.setItem('duchNeutral2',JSON.stringify(NEU))}catch(e){}}else{calib.until=t+3000;calib.n=0;calib.sum={};return}calib=null;$('#calib').style.display='none'}}
+    if(t>calib.until&&calib.n>10){const N={};for(const k in m)N[k]=calib.sum[k]/calib.n;if(neuOK(N)){NEU=N;try{localStorage.setItem('duchNeutral3',JSON.stringify(NEU))}catch(e){}}else{calib.until=t+3000;calib.n=0;calib.sum={};return}calib=null;$('#calib').style.display='none'}}
   if(!NEU){if(!calib)startCalib();return}
   const D=k=>m[k]-NEU[k],ex=S.expr,mg=S.mouth;
   const raw={
     open:clamp(Math.max(dz(D('open'),.018)/.3,dz(D('jaw'),.04)*1.6)*mg,0,1),
     wide:clamp(dz(D('wide'),.02)/.18*ex,-1,1),
     form:clamp(dz(D('form'),.012)/.07*ex,-1,1),
-    mx:clamp(dz(D('mx'),.01)/.1*ex,-1,1),
+    mx:clamp(dz(D('mx'),.02)/.14*ex,-1,1),
     bLi:clamp(-dz(D('bLi'),.012)/.07*ex,-1,1),bLo:clamp(-dz(D('bLo'),.012)/.07*ex,-1,1),
     bRi:clamp(-dz(D('bRi'),.012)/.07*ex,-1,1),bRo:clamp(-dz(D('bRo'),.012)/.07*ex,-1,1),
-    yaw:clamp(D('yaw')/.35,-1,1),pitch:clamp(D('pitch')/.25,-1,1),
+    yaw:clamp(dz(D('yaw'),.04)/.4,-1,1),pitch:clamp(dz(D('pitch'),.03)/.3,-1,1),
     jaw:0,puff:clamp((m.puff-NEU.puff-.1)*2*ex,0,1),pucker:clamp((m.pucker-NEU.pucker-.08)*1.8*ex,0,1)};
   for(const k of PN)PR[k]=FX[k].f(raw[k],ts);
 }
@@ -487,7 +487,7 @@ function drawGhost(t){
   ctx.drawImage(edgy?IMG.bodyE:IMG.body,-60,0,520,560);
   ctx.shadowBlur=0;
   // tvář: natočení hlavy posouvá oči a pusu (paralaxa), vše podle parametrů
-  const Gf=G.translate(PR.yaw*16,PR.pitch*9);
+  const Gf=G.translate(PR.yaw*10,PR.pitch*6);
   ctx.setTransform(Gf);
   const es=S.eye;
   // tváře při nafouknutí a ruměnec při úsměvu
