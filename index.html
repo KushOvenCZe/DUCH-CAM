@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 9</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 10</p>
   </div>
 </div>
 
@@ -290,6 +290,8 @@ function drawScene(t){
 }
 
 /* ---------- kamera a model obličeje ---------- */
+let delegate='GPU',switching=false,switchCPU=null,detStart=0,everFace=false,lastTs=0;
+const msgTop=t=>{const l=$('#lost');l.textContent=t;l.style.display='block'};
 const camOpts={audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}};
 async function restartCam(){try{video.srcObject?.getTracks().forEach(k=>k.stop());video.srcObject=await navigator.mediaDevices.getUserMedia(camOpts);await Promise.race([video.play(),new Promise(r=>setTimeout(r,3000))])}catch(e){}}
 // mikrofon jen pro pohyb pusy, zvuk se nikam neposílá; zapne se až s volbou „Pusa podle hlasu“
@@ -315,7 +317,12 @@ $('#go').addEventListener('click',async()=>{
     const {FaceLandmarker,FilesetResolver}=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/vision_bundle.mjs`);
     const files=await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/wasm`);
     const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:2});
-    try{lm=await FaceLandmarker.createFromOptions(files,opts('GPU'))}catch(e){lm=await FaceLandmarker.createFromOptions(files,opts('CPU'))}
+    let pref='GPU';try{pref=localStorage.getItem('duchDelegate')||'GPU'}catch(e){}
+    try{lm=await FaceLandmarker.createFromOptions(files,opts(pref));delegate=pref}catch(e){lm=await FaceLandmarker.createFromOptions(files,opts('CPU'));delegate='CPU'}
+    // některé telefony (Samsung) s GPU obličej nenajdou: po 4 s bez obličeje přepnout na procesor
+    switchCPU=async()=>{if(delegate==='CPU'||switching)return;switching=true;msgTop('Přepínám výpočet obličeje na procesor…');
+      try{const n=await FaceLandmarker.createFromOptions(files,opts('CPU'));lm.close?.();lm=n;delegate='CPU';lastTs=0;try{localStorage.setItem('duchDelegate','CPU')}catch(e){}}catch(e){}
+      switching=false;detStart=performance.now()};
   }catch(e){msg('Model obličeje se nenačetl. Zkontroluj připojení k internetu a zkus to znovu.',true);$('#go').disabled=false;return}
   $('#start').remove();
   try{await navigator.wakeLock?.request('screen')}catch(e){}
@@ -402,7 +409,12 @@ function loop(t){
   fs=Math.max(W/vw,H/vh);fox=(W-vw*fs)/2;foy=(H-vh*fs)/2;
   VM=new DOMMatrix([-fs,0,0,fs,W-fox,foy]);
   if(video.currentTime!==lastT){lastT=video.currentTime;
-    const r=lm.detectForVideo(video,performance.now());detAt=t;
+    if(switching)return;
+    let ts=performance.now();if(ts<=lastTs)ts=lastTs+1;lastTs=ts;
+    let r={};try{r=lm.detectForVideo(video,ts)}catch(e){r={}}
+    detAt=t;if(!detStart)detStart=t;
+    if(r.faceLandmarks?.length)everFace=true;
+    else if(!everFace&&!demo&&t-detStart>4000&&switchCPU)switchCPU();
     face=r.faceLandmarks?.[0]||null;
     safe=false;
     if(face){seen=t;
