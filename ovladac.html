@@ -128,7 +128,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 <h2>Přepínače</h2>
 <div class="grid">
   <button class="t danger wide" data-b="realEyes">Skutečné oči</button>
-  <button class="t" data-b="voice">Pusa podle hlasu</button>
+  <button class="t" data-b="voice">Artikulace podle hlasu</button>
   <button class="t" data-b="tongueOn">Rozpoznávat jazyk</button>
   <button class="t" data-b="wave">Mává</button>
   <button class="t" data-b="edgy">Drzý režim</button>
@@ -203,7 +203,7 @@ function render(st){
   document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(String(S[b.dataset.k])===b.dataset.v)));
   document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.b])));
   ADJ.forEach(([k])=>{const v=S[k];$('#o-'+k).textContent=k==='near'?Math.round(v*100):(+v).toFixed(2).replace(/\.?0+$/,'')});
-  $('#diag').textContent=`Verze ${st.v} · výpočet ${st.calc} · obličejů ${st.faces} · jas obrazu ${st.bright}\njazyk viděn: ${st.tongueSeen?'ano':'ne'} · jazyk naučený: ${st.tcal?'ano':'ne'}\n${st.dbg||''} · trvalý výraz: ${st.override||'žádný'}`;
+  $('#diag').textContent=`Verze ${st.v} · výpočet ${st.calc} · obličejů ${st.faces} · jas obrazu ${st.bright}\njazyk viděn: ${st.tongueSeen?'ano':'ne'} · jazyk naučený: ${st.tcal?'ano':'ne'}\npusa ${st.mouth?st.mouth.o:'–'} (${st.mouth?st.mouth.src:''}) · hlas ${st.mouth?st.mouth.v:'–'} F1 ${st.mouth?st.mouth.f1:''} F2 ${st.mouth?st.mouth.f2:''}\n${st.dbg||''} · trvalý výraz: ${st.override||'žádný'}`;
   $('#errs').textContent=st.errs?.length?st.errs.join('\n'):'Žádné chyby.';
 }
 // stav spojení: online, když přišel stav v posledních 3 s

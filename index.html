@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 29</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 30</p>
   </div>
 </div>
 
@@ -103,7 +103,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
   <div class="row"><span>Síla výrazů (obočí, úsměv, zamračení)</span><input type="range" id="expr" min="0.5" max="2.5" step="0.05"></div>
   <div class="acts" style="margin:0 0 12px"><button id="calibBtn">Zkalibrovat obličej</button><button id="tongueBtn">Naučit jazyk</button></div>
   <div class="row"><span>Chování</span><div class="seg" id="beh">
-    <button data-k="realEyes">Skutečné oči</button><button data-k="voice">Pusa podle hlasu</button><button data-k="tongueOn">Rozpoznávat jazyk</button><button data-k="wave">Mává</button><button data-k="edgy">Drzý režim</button></div></div>
+    <button data-k="realEyes">Skutečné oči</button><button data-k="voice">Artikulace podle hlasu</button><button data-k="tongueOn">Rozpoznávat jazyk</button><button data-k="wave">Mává</button><button data-k="edgy">Drzý režim</button></div></div>
 
   <h3>Dálkové ovládání</h3>
   <div class="row"><span>Ovládej Kondomka z druhého telefonu jako Stream Deck. Posílají se jen příkazy a stav, nikdy obraz z kamery.</span>
@@ -135,10 +135,11 @@ const video=document.createElement('video');video.playsInline=true;video.muted=t
 video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(video);
 
 /* ---------- nastavení ---------- */
-const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',tongueOn:true,f916:true,cropAdj:0,marks:false,thin:.82,lips:'rty',hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false,calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',voice:true,tongueOn:true,f916:true,cropAdj:0,marks:false,thin:.82,lips:'rty',hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false,calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem('duch6')||'{}')}}catch(e){}
-if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';S.eye=Math.min(S.eye,1.3);
+if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';
+if(S.lsv!==2){S.voice=true;S.lsv=2;try{localStorage.setItem('duch6',JSON.stringify(S))}catch(e){}}S.eye=Math.min(S.eye,1.3);
 const save=()=>{try{localStorage.setItem('duch6',JSON.stringify(S))}catch(e){}};
 const SYNCS=[];
 const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[key]))));
@@ -385,7 +386,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=29;
+const VERSION=30;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -428,7 +429,7 @@ function handleCmd(m){
 let fpsN=0,fpsV=0,fpsAt=0,stateAt=0,curSt='';
 function pubState(){if(!RM.cl?.connected)return;
   const st={v:VERSION,t:Date.now(),fps:fpsV,calc:delegate,faces:nFaces,safe,calib:!!NEU,calibrating:!!calib,near:+(dnS||0).toFixed(3),st:curSt,
-    override,tongue:forceTongue,tcal:!!TON,dbg,tongueSeen:!!lastTongue,bright:Math.round(bright),cam:!!frameCv.width,
+    override,tongue:forceTongue,tcal:!!TON,dbg,mouth:{o:+MOUTH.open.toFixed(2),src:MOUTH.src,v:VOX.vowel,f1:Math.round(VOX.f1),f2:Math.round(VOX.f2)},tongueSeen:!!lastTongue,bright:Math.round(bright),cam:!!frameCv.width,
     s:Object.fromEntries(['bg','hue','mode','lips','thin','hat','top','neck','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
   try{RM.cl.publish(rmTopic()+'/state',JSON.stringify(st),{retain:false})}catch(e){}}
 function tickRemote(t){fpsN++;if(t>fpsAt){fpsV=fpsN;fpsN=0;fpsAt=t+1000}if(S.remote&&t>stateAt){stateAt=t+1000;pubState()}}
@@ -450,7 +451,7 @@ async function useTrack(){
     fctx.drawImage(f,0,0);f.close();trackFresh=true}}catch(e){srcMode='video'}}
 const DIAG=location.search.includes('ladeni');
 function diag(t){if(!DIAG)return;const el=$('#diag');if(t<(el.dataset.t|0))return;el.dataset.t=t+300;
-  el.textContent=`video ${video.videoWidth}×${video.videoHeight} stav ${video.readyState} čas ${video.currentTime.toFixed(1)}\nzdroj ${srcMode} snímek ${frameCv.width}×${frameCv.height} jas ${bright.toFixed(1)}\nvýpočet ${delegate} detekcí ${nDet} obličejů ${nFaces} (vybrán největší) bezpečné ${safe}\nkalibrace ${NEU?'hotová':'ne'} pusa ${(PR.open||0).toFixed(2)} blízkost ${Math.round((dnS||0)*100)} (stůl od ${Math.round(S.near*100)}) ${detErr}\n${dbg}`}
+  el.textContent=`video ${video.videoWidth}×${video.videoHeight} stav ${video.readyState} čas ${video.currentTime.toFixed(1)}\nzdroj ${srcMode} snímek ${frameCv.width}×${frameCv.height} jas ${bright.toFixed(1)}\nvýpočet ${delegate} detekcí ${nDet} obličejů ${nFaces} (vybrán největší) bezpečné ${safe}\nkalibrace ${NEU?'hotová':'ne'} pusa ${MOUTH.open.toFixed(2)} (${MOUTH.src}) hlas ${VOX.vowel} F1 ${Math.round(VOX.f1)} F2 ${Math.round(VOX.f2)} sklon ${(VOX.tilt||0).toFixed(2)} blízkost ${Math.round((dnS||0)*100)} (stůl od ${Math.round(S.near*100)}) ${detErr}\n${dbg}`}
 let delegate='GPU',switching=false,switchCPU=null,detStart=0,everFace=false,lastTs=0;
 const msgTop=t=>{const l=$('#lost');l.textContent=t;l.style.display='block'};
 const camOpts={audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}};
@@ -458,8 +459,50 @@ async function restartCam(){try{video.srcObject?.getTracks().forEach(k=>k.stop()
 // mikrofon jen pro pohyb pusy, zvuk se nikam neposílá; zapne se až s volbou „Pusa podle hlasu“
 let micOn=false;
 function startMic(){if(micOn)return;micOn=true;
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(mic=>{
-    const ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(mic).connect(an);abuf=new Float32Array(an.fftSize);ac.resume?.()}).catch(()=>{micOn=false})}
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}}).then(mic=>{
+    const ac=new AudioContext();an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(mic).connect(an);abuf=new Float32Array(an.fftSize);audioRate=ac.sampleRate;ac.resume?.()}).catch(()=>{micOn=false})}
+/* ---------- artikulace z hlasu ----------
+   Z mikrofonu se ~60× za vteřinu spočítají formanty F1 a F2 (metoda LPC, jako v řečových programech):
+   F1 = jak moc je otevřená čelist (a > e,o > i,u), F2 = rty roztažené (i, e) nebo zakulacené (o, u).
+   Hlasitost dává načasování slabik; tichá místa (m, b, p) pusu zavřou. */
+let audioRate=48000;
+const VOX={open:0,round:0,spread:0,f1:0,f2:0,voiced:0,vol:0,floor:-1,vowel:'–'};
+function lpcEnvelopePeaks(x,fs2){
+  const n=x.length,p=14,r=new Float64Array(p+1);
+  for(let k=0;k<=p;k++){let a=0;for(let i=k;i<n;i++)a+=x[i]*x[i-k];r[k]=a}
+  if(r[0]<=1e-9)return null;r[0]*=1.0001;
+  const a=new Float64Array(p+1);a[0]=1;let e=r[0];
+  for(let i=1;i<=p;i++){let acc=r[i];for(let j=1;j<i;j++)acc+=a[j]*r[i-j];const k=-acc/e,old=a.slice();for(let j=1;j<i;j++)a[j]=old[j]+k*old[i-j];a[i]=k;e*=(1-k*k);if(e<=0)return null}
+  const env=[],fr=[];for(let f=150;f<=3600;f+=25){const w=2*Math.PI*f/fs2;let re=0,im=0;for(let k=0;k<=p;k++){re+=a[k]*Math.cos(w*k);im-=a[k]*Math.sin(w*k)}env.push(1/Math.hypot(re,im));fr.push(f)}
+  const pk=[];for(let i=1;i<env.length-1;i++)if(env[i]>env[i-1]&&env[i]>=env[i+1])pk.push(fr[i]);
+  const F1=pk.find(f=>f>=220&&f<=1000);if(!F1)return null;const F2=pk.find(f=>f>F1+200&&f>=650&&f<=3000);
+  // sklon spektra: zadní zakulacené samohlásky (o, u) nemají skoro žádnou energii nad 1,3 kHz
+  let lo=0,hi=0,nl=0,nh=0;for(let i=0;i<fr.length;i++){if(fr[i]<1300){lo+=env[i];nl++}else if(fr[i]<3000){hi+=env[i];nh++}}
+  return{F1,F2:F2||null,tilt:(hi/nh)/(lo/nl||1)}}
+function analyzeVoice(){
+  if(!an)return;an.getFloatTimeDomainData(abuf);
+  const D2=Math.max(1,Math.round(audioRate/11025)),n=Math.floor(abuf.length/D2),x=new Float32Array(n),fs2=audioRate/D2;
+  let q=0;for(let i=0;i<n;i++){let v=0;for(let k=0;k<D2;k++)v+=abuf[i*D2+k];v/=D2;x[i]=v;q+=v*v}
+  const rms=Math.sqrt(q/n)+1e-7,db=20*Math.log10(rms);
+  if(VOX.floor<-900||VOX.floor===-1)VOX.floor=db;VOX.floor=db<VOX.floor?lerp(VOX.floor,db,.3):lerp(VOX.floor,db,.002);
+  const vol=clamp((db-VOX.floor-8)/22,0,1);
+  // znělost: síla periodicity v rozsahu hlasu 70–400 Hz
+  let r0=0;for(let i=0;i<n;i++)r0+=x[i]*x[i];let best=0;
+  for(let lag=Math.floor(fs2/400);lag<=Math.ceil(fs2/70)&&lag<n-8;lag+=1){let a=0;for(let i=lag;i<n;i++)a+=x[i]*x[i-lag];if(a/r0>best)best=a/r0}
+  const voiced=clamp((best-.3)/.4,0,1)*(vol>0?1:0);
+  // formanty: předzdůraznění + Hammingovo okno + LPC
+  for(let i=n-1;i>0;i--)x[i]-=.95*x[i-1];for(let i=0;i<n;i++)x[i]*=.54-.46*Math.cos(2*Math.PI*i/(n-1));
+  const F=vol>.05?lpcEnvelopePeaks(x,fs2):null;
+  if(F&&voiced>.2){VOX.f1=VOX.f1?lerp(VOX.f1,F.F1,.5):F.F1;if(F.F2)VOX.f2=VOX.f2?lerp(VOX.f2,F.F2,.5):F.F2}
+  let open,round=0,spread=0;
+  if(voiced>.2&&VOX.f1){const f1o=clamp((VOX.f1-230)/520,0,1);open=vol*(.35+.65*f1o);
+    VOX.tilt=lerp(VOX.tilt||.3,F?F.tilt:VOX.tilt||.3,.5);
+    if(VOX.f2){round=clamp((1150-VOX.f2)/350,0,1);spread=clamp((VOX.f2-1500)/700,0,1)}
+    round=Math.max(round,clamp((.1-VOX.tilt)/.05,0,1));if(round>.5)spread=0;
+    VOX.vowel=round>.5?(f1o>.45?'o':'u'):f1o>.6?'a':spread>.6?(f1o>.3?'e':'i'):'e'}
+  else{open=vol*.25;spread=vol>.1?.5:0;VOX.vowel=vol>.1?'s/š':'ticho'}
+  VOX.open=lerp(VOX.open,open,open>VOX.open?.6:.35);VOX.round=lerp(VOX.round,round,.35);VOX.spread=lerp(VOX.spread,spread,.35);
+  VOX.vol=vol;VOX.voiced=voiced}
 document.getElementById('beh').addEventListener('click',()=>{if(S.voice&&video.srcObject)startMic()});
 const msg=(t,err)=>{const m=$('#msg');m.textContent=t;m.className=err?'err':''};
 let lm=null;
@@ -505,6 +548,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const avg=pts=>({x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length});
 const lerp=(a,b,k)=>a+(b-a)*k;
 const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
+const MOUTH={open:0,round:0,spread:0,src:'kamera'};
 let dbg='',badRun=0,faceIdx=0,noVid=0,restarting=false,safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,an=null,abuf=null,floorA=-1,audO=0;
 
 /* ---------- obličejový rig jako ve VTube Studiu ----------
@@ -519,7 +563,7 @@ class OneEuro{constructor(mc=1.2,b=.05,dc=1){this.mc=mc;this.b=b;this.dc=dc;this
 const PN=['open','wide','form','fL','fR','stretch','shrug','mx','bLi','bLo','bRi','bRo','yaw','pitch','jaw','puff','pucker','hy','hp','sneer','press','tongue','surp'];
 const FX={};PN.forEach(n=>FX[n]=new OneEuro(n==='open'||n==='jaw'?2.2:1.2,n==='open'||n==='jaw'?.9:.3));
 const PR={};PN.forEach(n=>PR[n]=0);
-let NEU=null;try{NEU=JSON.parse(localStorage.getItem('duchNeutral5')||'null')}catch(e){}
+let NEU=null;try{NEU=JSON.parse(localStorage.getItem('duchNeutral6')||'null')}catch(e){}
 const neuOK=n=>n&&Object.values(n).every(Number.isFinite);if(!neuOK(NEU))NEU=null;
 let calib=null,lastTongue=0,tcal=null,TON=null;
 try{TON=JSON.parse(localStorage.getItem('duchTongue')||'null')}catch(e){}
@@ -543,8 +587,10 @@ function measure(r){
   const M=cur.mid,c=Math.cos(-cur.a),sn=Math.sin(-cur.a),d=cur.d;
   const lc=i=>{const q=P(face[i]),x=q.x-M.x,y=q.y-M.y;return{x:(x*c-y*sn)/d,y:(x*sn+y*c)/d}};
   const up=lc(13),lo=lc(14),cL=lc(291),cR=lc(61),nose=lc(1);
+  // otevření z pěti dvojic bodů vnitřních rtů (stabilnější než jen střed)
+  const PAIRS=[[81,178],[82,87],[13,14],[312,317],[311,402]];let og=0;for(const [a2,b2] of PAIRS)og+=lc(b2).y-lc(a2).y;og/=PAIRS.length;
   const bs=r.faceBlendshapes?.[faceIdx]?.categories||[],sc=n=>bs.find(q=>q.categoryName===n)?.score||0;
-  return{open:lo.y-up.y,wide:cR.x-cL.x,form:(up.y+lo.y)/2-(cL.y+cR.y)/2,mx:(cL.x+cR.x)/2,
+  return{open:og,wide:cR.x-cL.x,form:(up.y+lo.y)/2-(cL.y+cR.y)/2,mx:(cL.x+cR.x)/2,
     bLi:lc(336).y,bLo:lc(300).y,bRi:lc(107).y,bRo:lc(70).y,yaw:nose.x,pitch:nose.y,
     jaw:sc('jawOpen')-sc('mouthClose'),puff:sc('cheekPuff'),pucker:Math.max(sc('mouthPucker'),sc('mouthFunnel')),
     sneer:(sc('noseSneerLeft')+sc('noseSneerRight'))/2,press:(sc('mouthPressLeft')+sc('mouthPressRight'))/2+(sc('mouthRollLower')+sc('mouthRollUpper'))/4,
@@ -569,14 +615,14 @@ function pinkAt(nx,ny){const W2=frameCv.width,H2=frameCv.height,x=Math.round(nx*
   for(let k=0;k<d.length;k+=4){a+=d[k];b+=d[k+1];c+=d[k+2]}const n=a+b+c||1;return (a-b)/n}
 function tongueColor(){const f=face,q={x:f[17].x+(f[152].x-f[17].x)*.3,y:f[17].y+(f[152].y-f[17].y)*.3};
   return pinkAt(q.x,q.y)-(pinkAt(f[205].x,f[205].y)+pinkAt(f[425].x,f[425].y))/2}
-let tongueRun=0,openTarget=0,openS=0,gapVel=0,lastOD=0,surpRun=0;
+let tongueRun=0,lastCamTalk=-1e9,openTarget=0,openS=0,gapVel=0,lastOD=0,surpRun=0;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const dz=(v,z)=>Math.sign(v)*Math.max(0,Math.abs(v)-z);
 function rig(r,t){
   const m=measure(r),ts=t/1000;
   if(calib){if(!calib.until)calib.until=t+3000;for(const k in m)calib.sum[k]=(calib.sum[k]||0)+m[k];calib.n++;
     const left=Math.ceil((calib.until-t)/1000);$('#calibN').textContent=Math.max(1,left);
-    if(t>calib.until&&calib.n>10){const N={};for(const k in m)N[k]=calib.sum[k]/calib.n;if(neuOK(N)){NEU=N;try{localStorage.setItem('duchNeutral5',JSON.stringify(NEU))}catch(e){}}else{calib.until=t+3000;calib.n=0;calib.sum={};return}calib=null;$('#calib').style.display='none'}}
+    if(t>calib.until&&calib.n>10){const N={};for(const k in m)N[k]=calib.sum[k]/calib.n;if(neuOK(N)){NEU=N;try{localStorage.setItem('duchNeutral6',JSON.stringify(NEU))}catch(e){}}else{calib.until=t+3000;calib.n=0;calib.sum={};return}calib=null;$('#calib').style.display='none'}}
   if(!NEU){if(!calib)startCalib();return}
   const D=k=>m[k]-NEU[k],ex=S.expr,mg=S.mouth;
   const raw={
@@ -619,6 +665,7 @@ function rig(r,t){
   const lin=Math.max(lipGap/.2,jawD/.4,lowD/.55);
   openTarget=raw.tongue?.2:clamp(Math.pow(clamp((lin-.05)/.95,0,1),.6)*mg,0,1);
   openS=lerp(openS,openTarget,openTarget>openS?.75:.45);PR.open=openS;
+  if(gapVel>.004||openTarget>.12)lastCamTalk=t;
   lastTongue=raw.tongue;
 }
 // ukázka bez kamery: Kondomek předvádí výrazy
@@ -677,10 +724,14 @@ function loop(t){
   applyOverride();
   if(forceTongue)PR.tongue=lerp(PR.tongue,1,.4);
   // hlas (volitelně): jen zesílí pohyb pusy, když už ji otevíráš
-  audO=0;
-  if(an&&S.voice&&face){an.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];const rms=Math.sqrt(q/abuf.length)+1e-6;
-    if(floorA<0)floorA=rms;floorA=rms<floorA?lerp(floorA,rms,.2):lerp(floorA,rms,.0015);
-    const lv=clamp((rms/floorA-2.5)/7,0,1);if(PR.open>.06)audO=lv*.35}
+  // spojení kamery a hlasu: hlas dává načasování a samohlásky, kamera potvrzuje, že mluvíš ty (hudba ti rty nehýbe)
+  audO=0;MOUTH.open=PR.open||0;MOUTH.round=clamp(((PR.pucker||0)-.3)/.5,0,1);MOUTH.spread=0;MOUTH.src='kamera';
+  if(an&&S.voice&&face&&!override){analyzeVoice();
+    const camTalk=t-lastCamTalk<650;
+    if(camTalk){const g=S.mouth;
+      MOUTH.open=clamp(Math.max(VOX.open*1.25*g,(PR.open||0)*.75),0,1);
+      MOUTH.round=clamp(Math.max(MOUTH.round,VOX.round*VOX.voiced),0,1);MOUTH.spread=VOX.spread*(1-MOUTH.round);MOUTH.src='hlas+kamera'}
+    else MOUTH.src='hlas čeká na pohyb rtů'}
   drawScene(t);
   if(deskA>.01){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(0,0,0,${.28*deskA})`;ctx.fillRect(0,0,W,H)}
   $('#lost').style.display=!demo&&t-seen>1500?'block':'none';
@@ -752,12 +803,12 @@ function drawGhost(t){
     const L=LIPS.i,cX=(L[0].x+L[10].x)/2,cY=(L[5].y+L[15].y)/2;
     const bx=206+(cX-(Number.isFinite(NEU.mcx)?NEU.mcx:cX))*64,by=212+(cY-(Number.isFinite(NEU.mcy)?NEU.mcy:cY))*64;
     const wNow=Math.abs(L[10].x-L[0].x)||.3,wNeu=Number.isFinite(NEU.wide)&&NEU.wide>.2?NEU.wide*.82:wNow;
-    const pk2=PR.pucker||0,wr=clamp(wNow/wNeu,pk2>.55?.55:.85,1.35),sx=64*1.2*wr*wNeu/wNow;
+    const rd0=MOUTH.round,wr=clamp(wNow/wNeu*(1+.15*MOUTH.spread+.15*clamp(MOUTH.open,0,1)*(1-rd0)-.3*rd0),rd0>.4?.55:.85,1.4),sx=64*1.2*wr*wNeu/wNow;
     const mid=[],gp=[];let gmax=0;
     for(let j=0;j<=10;j++){const a=L[j],b=j===0||j===10?L[j]:L[20-j];mid.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2});const gg=Math.max(0,b.y-a.y);gp.push(gg);gmax=Math.max(gmax,gg)}
     const hw2=Math.abs(mid[10].x-mid[0].x)*sx/2||20;
     const M2=mid.map(p=>{const x=bx+(p.x-cX)*sx,u=clamp(Math.abs(x-bx)/hw2,0,1);return{x,y:by+(p.y-cY)*64*1.4-u*u*6}});
-    const o2=clamp(PR.open+audO,0,1),Hh=3+46*o2,rnd=clamp((pk2-.4)/.4,0,1);
+    const o2=clamp(MOUTH.open,0,1),Hh=3+46*o2,rnd=clamp((rd0-.25)/.5,0,1);
     const U=[M2[0]],Lw=[M2[0]];
     for(let j=1;j<10;j++){const tt=j/10,d=Math.pow(Math.sin(Math.PI*tt),.75-.35*rnd),real=gmax>.004?gp[j]/gmax:d,pr=.4*real+.6*d;
       U.push({x:M2[j].x,y:M2[j].y-Hh*(.3+.15*rnd)*pr});Lw.push({x:M2[j].x,y:M2[j].y+Hh*(.7-.15*rnd)*pr})}
@@ -769,12 +820,12 @@ function drawGhost(t){
       ctx.fillStyle='#1e3a08';ctx.lineWidth=3.5;shape();ctx.fill();ctx.stroke();
       ctx.save();shape();ctx.clip();
       const topY=Math.min(...U.map(p=>p.y)),botY=Math.max(...Lw.map(p=>p.y)),w3=Math.abs(M2[10].x-M2[0].x);
-      if(o2>.3&&rnd<.5){ctx.fillStyle='#f4ffd6';ctx.fillRect(Math.min(M2[0].x,M2[10].x),topY-2,w3,Math.min(8,Hh*.2))}
+      if((o2>.3||(MOUTH.spread>.5&&o2>.08))&&rnd<.5){ctx.fillStyle='#f4ffd6';ctx.fillRect(Math.min(M2[0].x,M2[10].x),topY-2,w3,Math.min(8,Hh*.3))}
       ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(bx,botY,w3*.3,Hh*.3,0,0,7);ctx.fill();ctx.restore()}
   }
   // pusa: otevření, šířka, úsměv/zamračení, špulení, posun do strany
   // výchozí Kondomek se usmívá; koutky se hýbou každý zvlášť (úšklebky, grimasy)
-  const BASE=.5,o=clamp(PR.open+audO,0,1),fl=clamp((PR.fL||0)+BASE,-1,1),fr=clamp((PR.fR||0)+BASE,-1,1),fm=(fl+fr)/2,pk=PR.pucker,cx=206+PR.mx*14,cy=212,str=PR.stretch||0;
+  const BASE=.5,o=clamp(MOUTH.open,0,1),fl=clamp((PR.fL||0)+BASE,-1,1),fr=clamp((PR.fR||0)+BASE,-1,1),fm=(fl+fr)/2,pk=PR.pucker,cx=206+PR.mx*14,cy=212,str=PR.stretch||0;
   const hw=Math.max(8,30*(1+.4*PR.wide+.25*str+.2*Math.max(0,fm)-.6*pk)),cornerY=cy-fm*10,yL=cy-fl*11,yR=cy-fr*11;
   ctx.lineJoin='round';
   // nakrčený nos (znechucení, vztek)
