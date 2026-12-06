@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 21</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 22</p>
   </div>
 </div>
 
@@ -362,7 +362,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=21;
+const VERSION=22;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -706,9 +706,9 @@ function drawGhost(t){
     const inX=ex-dir*22,outX=ex+dir*22,inY=ey-bi*13+(bi<0?-bi*3:0)-su*9,outY=ey-bo*11-su*7;
     ctx.beginPath();ctx.moveTo(outX,outY);ctx.quadraticCurveTo(ex,Math.min(inY,outY)-6-su*8+Math.max(0,-bi)*5,inX,inY);ctx.stroke()}
   // pusa podle skutečných rtů (tvar převzatý bod po bodu), jinak kreslená
-  const lipMode=S.lips==='rty'&&LIPS&&NEU&&face&&!override&&!demo&&(PR.tongue||0)<.3;
+  const lipMode=S.lips==='rty'&&LIPS&&NEU&&face&&!override&&!demo&&(PR.tongue||0)<.3&&LIPS.i.every(p=>Number.isFinite(p.x+p.y))&&LIPS.o.every(p=>Number.isFinite(p.x+p.y));
   if(lipMode){
-    const g=S.mouth,cX=(LIPS.i[5].x+LIPS.i[15].x)/2,cY=(LIPS.i[5].y+LIPS.i[15].y)/2,bx=206+(cX-NEU.mcx)*64,by=212+(cY-NEU.mcy)*64;
+    const g=S.mouth,cX=(LIPS.i[5].x+LIPS.i[15].x)/2,cY=(LIPS.i[5].y+LIPS.i[15].y)/2,bx=206+(cX-(Number.isFinite(NEU.mcx)?NEU.mcx:cX))*64,by=212+(cY-(Number.isFinite(NEU.mcy)?NEU.mcy:cY))*64;
     const hwL=Math.abs(LIPS.i[10].x-LIPS.i[0].x)/2||.2;
     // mapování do Kondomkovy tváře; pusa se zvětší, otevření se zesílí citlivostí, koutky lehce nahoru (Kondomkův úsměv)
     const mp=p=>{const dx=(p.x-cX),dy=(p.y-cY),u=Math.min(1,Math.abs(dx)/hwL);return{x:bx+dx*64*1.25,y:by+dy*64*1.35*g-u*u*6}};
