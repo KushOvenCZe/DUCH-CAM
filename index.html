@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 32</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 33</p>
   </div>
 </div>
 
@@ -386,7 +386,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=32;
+const VERSION=33;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -671,7 +671,7 @@ function rig(r,t){
   const lin=Math.max(lipGap/.2,jawD/.4,lowD/.55);
   openTarget=raw.tongue?.2:clamp(Math.pow(clamp((lin-.05)/.95,0,1),.6)*mg,0,1);
   openS=lerp(openS,openTarget,openTarget>openS?.75:.45);PR.open=openS;
-  if(gapVel>.004||openTarget>.12)lastCamTalk=t;
+  if(gapVel>.003||openTarget>.06)lastCamTalk=t;
   lastTongue=raw.tongue;
 }
 // ukázka bez kamery: Kondomek předvádí výrazy
@@ -733,7 +733,8 @@ function loop(t){
   // spojení kamery a hlasu: hlas dává načasování a samohlásky, kamera potvrzuje, že mluvíš ty (hudba ti rty nehýbe)
   audO=0;MOUTH.open=PR.open||0;MOUTH.round=clamp(((PR.pucker||0)-.3)/.5,0,1);MOUTH.spread=0;MOUTH.src='kamera';
   if(an&&S.voice&&face&&!override){analyzeVoice();
-    const camTalk=t-lastCamTalk<650;
+    // brána proti hudbě: během řeči drží 1,5 s, a na začátku věty se otevře hned, jak se ti pootevřou rty
+    const camTalk=t-lastCamTalk<1500||openTarget>.04;
     if(camTalk){const g=S.mouth;
       MOUTH.open=clamp(Math.max(VOX.open*1.2*g,(PR.open||0)*.45),0,1);
       MOUTH.round=clamp(Math.max(MOUTH.round,VOX.round*VOX.voiced),0,1);MOUTH.spread=VOX.spread*(1-MOUTH.round);MOUTH.src='hlas+kamera'}
