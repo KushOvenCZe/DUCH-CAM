@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 31</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 32</p>
   </div>
 </div>
 
@@ -386,7 +386,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=31;
+const VERSION=32;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -466,7 +466,7 @@ function startMic(){if(micOn)return;micOn=true;
    F1 = jak moc je otevřená čelist (a > e,o > i,u), F2 = rty roztažené (i, e) nebo zakulacené (o, u).
    Hlasitost dává načasování slabik; tichá místa (m, b, p) pusu zavřou. */
 let audioRate=48000;
-const VOX={open:0,round:0,spread:0,f1:0,f2:0,voiced:0,vol:0,floor:-1,vowel:'–'};
+const VOX={open:0,round:0,spread:0,f1:0,f2:0,voiced:0,vol:0,floor:-1,peak:-60,vowel:'–'};
 function lpcEnvelopePeaks(x,fs2){
   const n=x.length,p=14,r=new Float64Array(p+1);
   for(let k=0;k<=p;k++){let a=0;for(let i=k;i<n;i++)a+=x[i]*x[i-k];r[k]=a}
@@ -484,24 +484,30 @@ function analyzeVoice(){
   const D2=Math.max(1,Math.round(audioRate/11025)),n=Math.floor(abuf.length/D2),x=new Float32Array(n),fs2=audioRate/D2;
   let q=0;for(let i=0;i<n;i++){let v=0;for(let k=0;k<D2;k++)v+=abuf[i*D2+k];v/=D2;x[i]=v;q+=v*v}
   const rms=Math.sqrt(q/n)+1e-7,db=20*Math.log10(rms);
-  if(VOX.floor<-900||VOX.floor===-1)VOX.floor=db;VOX.floor=db<VOX.floor?lerp(VOX.floor,db,.3):lerp(VOX.floor,db,.002);
-  const vol=clamp((db-VOX.floor-8)/22,0,1);
+  // hlasitost proti šumu místnosti a proti nedávné špičce řeči: slabiky jdou nahoru, souhlásky a mezery dolů
+  const dbc=Math.max(db,-90);
+  if(VOX.floor===-1)VOX.floor=dbc;VOX.floor=dbc<VOX.floor?lerp(VOX.floor,dbc,.3):lerp(VOX.floor,dbc,.002);
+  VOX.peak=Math.max(dbc,VOX.peak-.12);if(VOX.peak<VOX.floor+15)VOX.peak=VOX.floor+15;
+  const speech=dbc>VOX.floor+9?1:0,rel=clamp((dbc-(VOX.peak-20))/20,0,1);
+  const vol=speech*Math.pow(rel,1.4);
   // znělost: síla periodicity v rozsahu hlasu 70–400 Hz
   let r0=0;for(let i=0;i<n;i++)r0+=x[i]*x[i];let best=0;
   for(let lag=Math.floor(fs2/400);lag<=Math.ceil(fs2/70)&&lag<n-8;lag+=1){let a=0;for(let i=lag;i<n;i++)a+=x[i]*x[i-lag];if(a/r0>best)best=a/r0}
-  const voiced=clamp((best-.3)/.4,0,1)*(vol>0?1:0);
+  const voiced=clamp((best-.3)/.4,0,1)*speech;
   // formanty: předzdůraznění + Hammingovo okno + LPC
   for(let i=n-1;i>0;i--)x[i]-=.95*x[i-1];for(let i=0;i<n;i++)x[i]*=.54-.46*Math.cos(2*Math.PI*i/(n-1));
-  const F=vol>.05?lpcEnvelopePeaks(x,fs2):null;
+  const F=speech?lpcEnvelopePeaks(x,fs2):null;
   if(F&&voiced>.2){VOX.f1=VOX.f1?lerp(VOX.f1,F.F1,.5):F.F1;if(F.F2)VOX.f2=VOX.f2?lerp(VOX.f2,F.F2,.5):F.F2}
   let open,round=0,spread=0;
-  if(voiced>.2&&VOX.f1){const f1o=clamp((VOX.f1-230)/520,0,1);open=vol*(.35+.65*f1o);
+  if(voiced>.2&&VOX.f1){const f1o=clamp((VOX.f1-230)/520,0,1);open=vol*(.25+.75*f1o);
     VOX.tilt=lerp(VOX.tilt||.3,F?F.tilt:VOX.tilt||.3,.5);
-    if(VOX.f2){round=clamp((1150-VOX.f2)/350,0,1);spread=clamp((VOX.f2-1500)/700,0,1)}
-    round=Math.max(round,clamp((.1-VOX.tilt)/.05,0,1));if(round>.5)spread=0;
+    // zakulacení jen u nižšího F1 (o, u); „a“ má F2 taky nízko, ale F1 vysoko
+    const lowF1=clamp((720-VOX.f1)/170,0,1);
+    if(VOX.f2){round=clamp((1250-VOX.f2)/350,0,1)*lowF1;spread=clamp((VOX.f2-1500)/700,0,1)}
+    round=Math.max(round,clamp((.1-VOX.tilt)/.05,0,1)*lowF1);if(round>.5)spread=0;
     VOX.vowel=round>.5?(f1o>.45?'o':'u'):f1o>.6?'a':spread>.6?(f1o>.3?'e':'i'):'e'}
-  else{open=vol*.25;spread=vol>.1?.5:0;VOX.vowel=vol>.1?'s/š':'ticho'}
-  VOX.open=lerp(VOX.open,open,open>VOX.open?.6:.35);VOX.round=lerp(VOX.round,round,.35);VOX.spread=lerp(VOX.spread,spread,.35);
+  else{open=vol*.15;spread=vol>.1?.5:0;VOX.vowel=vol>.1?'s/š':'ticho'}
+  VOX.open=lerp(VOX.open,open,open>VOX.open?.65:.55);VOX.round=lerp(VOX.round,round,.35);VOX.spread=lerp(VOX.spread,spread,.35);
   VOX.vol=vol;VOX.voiced=voiced}
 document.getElementById('beh').addEventListener('click',()=>{if(S.voice&&video.srcObject)startMic()});
 const msg=(t,err)=>{const m=$('#msg');m.textContent=t;m.className=err?'err':''};
@@ -729,7 +735,7 @@ function loop(t){
   if(an&&S.voice&&face&&!override){analyzeVoice();
     const camTalk=t-lastCamTalk<650;
     if(camTalk){const g=S.mouth;
-      MOUTH.open=clamp(Math.max(VOX.open*1.25*g,(PR.open||0)*.75),0,1);
+      MOUTH.open=clamp(Math.max(VOX.open*1.2*g,(PR.open||0)*.45),0,1);
       MOUTH.round=clamp(Math.max(MOUTH.round,VOX.round*VOX.voiced),0,1);MOUTH.spread=VOX.spread*(1-MOUTH.round);MOUTH.src='hlas+kamera'}
     else MOUTH.src='hlas čeká na pohyb rtů'}
   drawScene(t);
