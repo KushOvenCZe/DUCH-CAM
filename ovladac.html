@@ -86,6 +86,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" id="tcal">Naučit jazyk</button>
 </div>
 
+<h2>Pusa</h2>
+<div class="grid g3">
+  <button class="t" data-k="lips" data-v="rty">Kopíruje moje rty</button>
+  <button class="t" data-k="lips" data-v="kreslena">Kreslená</button>
+</div>
+
 <h2>Hotové outfity</h2>
 <div class="grid g3">
   <button class="t" data-o="zaklad">Základ</button>
@@ -164,7 +170,7 @@ pre{margin:0;padding:10px;border-radius:12px;background:var(--tile);color:var(--
 {
 const $=s=>document.querySelector(s);
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
-const ADJ=[['size','Velikost',.1,.5,1.8],['mouth','Citlivost pusy',.1,.5,2.5],['expr','Síla výrazů',.1,.5,2.5],['near','Ke stolu od blízkosti',.01,.08,.4],['eye','Velikost očí',.05,.7,1.3],['glow','Jas neonů',.1,0,1.5]];
+const ADJ=[['thin','Šířka Kondomka',.03,.65,1],['size','Velikost',.1,.5,1.8],['mouth','Citlivost pusy',.1,.5,2.5],['expr','Síla výrazů',.1,.5,2.5],['near','Ke stolu od blízkosti',.01,.08,.4],['eye','Velikost očí',.05,.7,1.3],['glow','Jas neonů',.1,0,1.5]];
 let code=decodeURIComponent(location.hash.slice(1)).trim(),clients=[],S=null,lastT=0,stateAt=0;
 $('#adjs').innerHTML=ADJ.map(([k,l])=>`<div class="adj"><span>${l}</span><button class="t" data-adj="${k}" data-d="-1" aria-label="${l} méně">−</button><output id="o-${k}">–</output><button class="t" data-adj="${k}" data-d="1" aria-label="${l} více">+</button></div>`).join('');
 
