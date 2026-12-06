@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 8</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 9</p>
   </div>
 </div>
 
@@ -105,7 +105,9 @@ const $=s=>document.querySelector(s);
 const cv=$('#c'),ctx=cv.getContext('2d');
 const mk=()=>{const c=document.createElement('canvas');return [c,c.getContext('2d',{willReadFrequently:false})]};
 const [eyeCv,eyeCtx]=mk(),[maskCv,maskCtx]=mk();
-const video=document.createElement('video');video.playsInline=true;video.muted=true;
+const video=document.createElement('video');video.playsInline=true;video.muted=true;video.autoplay=true;
+// video musí být ve stránce, jinak ho některé telefony (Samsung) nespustí; je úplně průhledné, obraz z něj nikdy není vidět
+video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(video);
 
 /* ---------- nastavení ---------- */
 const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',realEyes:true,near:.2,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
