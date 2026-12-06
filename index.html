@@ -324,7 +324,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const avg=pts=>({x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length});
 const lerp=(a,b,k)=>a+(b-a)*k;
 const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
-let sm=null,face=null,cur=null,seen=0,lastT=-1,mouthO=0,restR=-1,an=null,abuf=null,floorA=-1,visO=0;
+let sm=null,face=null,cur=null,seen=0,lastT=-1,mouthO=0,restR=-1,motion=0,rollP=0,talkUntil=0,shp={round:0,wide:0,smile:0},an=null,abuf=null,floorA=-1,visO=0;
 
 function loop(t){
   requestAnimationFrame(loop);
@@ -342,7 +342,15 @@ function loop(t){
       // pusa: model (jawOpen) + vzdálenost rtů proti klidové poloze, která se sama kalibruje
       const ratio=op/mw;if(restR<0)restR=ratio;restR=ratio<restR?lerp(restR,ratio,.3):lerp(restR,ratio,.003);
       const bs=r.faceBlendshapes?.[0]?.categories||[],sc=n=>bs.find(c=>c.categoryName===n)?.score||0;
-      visO=Math.min(1,Math.max(0,Math.max((ratio-restR)/.15,(sc('jawOpen')-.02)*3,sc('mouthFunnel'))*S.mouth));
+      // tvar pusy z modelu (52 výrazových bodů): otevření, šířka, špulení, úsměv
+      const lowr=(sc('mouthLowerDownLeft')+sc('mouthLowerDownRight'))/2,upr=(sc('mouthUpperUpLeft')+sc('mouthUpperUpRight'))/2;
+      const vr=Math.max((ratio-restR)/.12,sc('jawOpen')*2.6+(lowr+upr)*.9-.04);
+      const vo=Math.min(1,Math.max(0,vr*S.mouth/2.2));
+      motion=lerp(motion,Math.abs(vo-visO)*30+Math.abs(sc('mouthRollLower')-rollP)*10,.25);rollP=sc('mouthRollLower');
+      visO=vo;if(motion>.35)talkUntil=t+450;
+      shp.round=lerp(shp.round,Math.max(sc('mouthFunnel'),sc('mouthPucker')*.8),.6);
+      shp.wide=lerp(shp.wide,(sc('mouthStretchLeft')+sc('mouthStretchRight'))/2,.6);
+      shp.smile=lerp(shp.smile,(sc('mouthSmileLeft')+sc('mouthSmileRight'))/2,.4);
       if(!sm)sm={mid:{...cur.mid},d:cur.d,a:cur.a};
       else{sm.mid.x=lerp(sm.mid.x,cur.mid.x,.5);sm.mid.y=lerp(sm.mid.y,cur.mid.y,.5);sm.d=lerp(sm.d,cur.d,.25);sm.a=angLerp(sm.a,cur.a,.5)}
     }
@@ -352,8 +360,8 @@ function loop(t){
   if(an&&S.voice){an.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];const rms=Math.sqrt(q/abuf.length)+1e-6;
     if(floorA<0)floorA=rms;floorA=rms<floorA?lerp(floorA,rms,.2):lerp(floorA,rms,.0015);
     const lv=Math.min(1,Math.max(0,(rms/floorA-2.2)/7))*S.mouth/2.2;
-    audO=lv>.05?Math.min(1,lv*(.55+.45*Math.abs(Math.sin(t/85)))*1.6):0}
-  const tgt=Math.max(face?visO:0,audO);mouthO=lerp(mouthO,tgt,tgt>mouthO?.85:.45);
+    audO=(face&&t<talkUntil&&lv>.05)?Math.min(1,lv*(.5+.5*Math.abs(Math.sin(t/80)))*1.3):0}
+  const tgt=face?Math.max(visO,audO*.85):0;mouthO=lerp(mouthO,tgt,tgt>mouthO?.8:.5);
   drawScene(t);
   if(deskA>.01){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(0,0,0,${.28*deskA})`;ctx.fillRect(0,0,W,H)}
   $('#lost').style.display=!demo&&t-seen>1500?'block':'none';
@@ -395,12 +403,21 @@ function drawGhost(t){
     // bez obličeje: Kondomkovy původní oči
     for(const e of [SVG_L,SVG_R]){ctx.fillStyle='#2c5410';ctx.beginPath();ctx.ellipse(e.x,e.y,10,13,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x+3,e.y-5,3.5,0,7);ctx.fill()}
   }
-  // pusa podle tvé pusy
-  const o=mouthO;
-  if(o<.06){ctx.strokeStyle='#2c5410';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(176,206);ctx.quadraticCurveTo(206,230,236,204);ctx.stroke()}
-  else{ctx.save();ctx.translate(0,204);ctx.scale(1,Math.max(.22,o));ctx.translate(0,-204);
-    ctx.fillStyle='#1e3a08';ctx.strokeStyle='#2c5410';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(178,204);ctx.quadraticCurveTo(206,252,234,204);ctx.quadraticCurveTo(206,214,178,204);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle='#ff7a8a';ctx.beginPath();ctx.ellipse(206,228,11,6,0,0,7);ctx.fill();ctx.restore()}
+  // pusa podle tvé pusy: šířka, kulatost a úsměv z modelu, otevření z rtů a hlasu
+  const o=mouthO,rd=shp.round,sm2=shp.smile;
+  const hw=30*(1+.35*shp.wide+.25*sm2-.5*rd),cy=208,lift=sm2*7;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  if(o<.07){ctx.strokeStyle='#2c5410';ctx.lineWidth=5;ctx.beginPath();
+    if(rd>.45){ctx.ellipse(206,cy,7+6*(1-rd),5,0,0,7)}
+    else{ctx.moveTo(206-hw,cy-2-lift);ctx.quadraticCurveTo(206,cy+18+lift,206+hw,cy-2-lift)}
+    ctx.stroke()}
+  else{const h=8+44*o,top=cy-h*(.25+.2*rd),bot=cy+h*(.75-.2*rd);
+    ctx.fillStyle='#1e3a08';ctx.strokeStyle='#2c5410';ctx.lineWidth=3.5;ctx.beginPath();
+    if(rd>.45){ctx.ellipse(206,(top+bot)/2,hw*.9,(bot-top)/2,0,0,7)}
+    else{ctx.moveTo(206-hw,cy-lift);ctx.quadraticCurveTo(206,top*2-cy+lift*.5,206+hw,cy-lift);ctx.quadraticCurveTo(206,bot*2-cy,206-hw,cy-lift);ctx.closePath()}
+    ctx.fill();ctx.stroke();
+    // tmavší hloubka úst (žádný jazyk)
+    ctx.save();ctx.clip();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(206,bot,hw*.7,(bot-top)*.35,0,0,7);ctx.fill();ctx.restore()}
   // pravá ruka: mávání nebo prostředníček
   let wa=0;
   if(!edgy&&S.wave){const ph=sec%12;if(ph<2.6)wa=Math.sin(ph*Math.PI*2/1.3)*.3*Math.sin(ph/2.6*Math.PI)}
