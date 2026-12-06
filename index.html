@@ -61,6 +61,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
 </style>
 <div id="hint">Klepni pro nastavení</div>
 <div id="lost">Nevidím tvůj obličej</div>
+<div id="calib" style="position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:6;display:none;max-width:90vw;padding:16px 20px;border-radius:18px;background:rgba(10,14,9,.92);text-align:center;font-weight:700">Kalibrace: koukej do kamery s klidným výrazem a zavřenou pusou… <span id="calibN" style="color:#b8f04a;font-size:1.4em">3</span></div>
 <div id="panel" aria-label="Nastavení">
   <h2>Nastavení</h2>
   <p class="sub">V režimu „Stojí, kam ho dám“ Kondomka posuneš tažením prstem.</p>
@@ -88,7 +89,9 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
     <input type="range" id="near" min="0.08" max="0.4" step="0.01" aria-label="Od jaké blízkosti si sedne ke stolu"></div>
   <div class="row"><span>Velikost</span><input type="range" id="size" min="0.5" max="1.8" step="0.05"></div>
   <div class="row"><span>Velikost očí</span><input type="range" id="eye" min="0.7" max="1.3" step="0.05"></div>
-  <div class="row"><span>Citlivost pusy (víc = otevírá se i při tichém mluvení)</span><input type="range" id="mouth" min="0.8" max="3" step="0.1"></div>
+  <div class="row"><span>Citlivost pusy</span><input type="range" id="mouth" min="0.5" max="2.5" step="0.05"></div>
+  <div class="row"><span>Síla výrazů (obočí, úsměv, zamračení)</span><input type="range" id="expr" min="0.5" max="2.5" step="0.05"></div>
+  <div class="acts" style="margin:0 0 12px"><button id="calibBtn">Zkalibrovat obličej</button></div>
   <div class="row"><span>Chování</span><div class="seg" id="beh">
     <button data-k="realEyes">Skutečné oči</button><button data-k="voice">Pusa podle hlasu</button><button data-k="wave">Mává</button><button data-k="edgy">Drzý režim</button></div></div>
 
@@ -104,17 +107,17 @@ const [eyeCv,eyeCtx]=mk(),[maskCv,maskCtx]=mk();
 const video=document.createElement('video');video.playsInline=true;video.muted=true;
 
 /* ---------- nastavení ---------- */
-const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',realEyes:true,near:.2,mouth:2.2,voice:true,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',realEyes:true,near:.2,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
-try{S={...DEF,...JSON.parse(localStorage.getItem('duch4')||'{}')}}catch(e){}
+try{S={...DEF,...JSON.parse(localStorage.getItem('duch5')||'{}')}}catch(e){}
 if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';S.eye=Math.min(S.eye,1.3);
-const save=()=>{try{localStorage.setItem('duch4',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('duch5',JSON.stringify(S))}catch(e){}};
 const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[key]))));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;sync();save();if(key==='hue')sceneDirty=true});sync()};
 const tog=id=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.k])));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=!S[b.dataset.k];sync();save()});sync()};
 seg('#bg','bg');seg('#hue','hue');seg('#mode','mode');tog('#anim');tog('#beh');
-['glow','size','eye','near','mouth'].forEach(k=>{const r=$('#'+k);r.value=S[k];r.addEventListener('input',()=>{S[k]=+r.value;save()})});
+['glow','size','eye','near','mouth','expr'].forEach(k=>{const r=$('#'+k);r.value=S[k];r.addEventListener('input',()=>{S[k]=+r.value;save()})});
 const panel=$('#panel');
 const nearUI=()=>{$('#nearVal').textContent=Math.round(S.near*100)};nearUI();$('#near').addEventListener('input',nearUI);
 $('#close').addEventListener('click',()=>panel.classList.remove('open'));
@@ -150,7 +153,6 @@ const BODY=edgy=>`<ellipse cx="200" cy="250" rx="128" ry="34" fill="url(#hoodie)
 <path d="M200,48 C262,48 296,98 296,168 L296,410 L104,410 L104,168 C104,98 138,48 200,48 Z" fill="url(#slime)" stroke="#e2ff8c" stroke-width="4" opacity=".96"/>
 <path d="M140,120 C150,100 170,92 186,94" stroke="#fbffe0" stroke-width="7" stroke-linecap="round" fill="none" opacity=".7"/>
 <path d="M128,150 C134,160 126,175 138,182 M262,130 C252,146 266,152 258,168" stroke="#f4ffc4" stroke-width="2.5" fill="none" opacity=".45"/>
-<path d="M214,140 Q232,136 252,146" stroke="#2c5410" stroke-width="5" stroke-linecap="round" fill="none"/>
 <g transform="rotate(-7 200 80)"><path d="M110,112 C110,52 150,24 200,24 C250,24 290,52 290,112 Z" fill="#111" stroke="#2b2b2b" stroke-width="2"/>
 <path d="M200,26 L200,110 M150,36 C140,60 136,86 136,110 M250,36 C260,60 264,86 264,110" stroke="#262626" stroke-width="2" fill="none"/>
 <rect x="96" y="104" width="210" height="16" rx="5" fill="#111" stroke="#ffd21f" stroke-width="2.5"/><circle cx="200" cy="25" r="6" fill="#ffd21f"/>
@@ -324,7 +326,58 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const avg=pts=>({x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length});
 const lerp=(a,b,k)=>a+(b-a)*k;
 const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
-let safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,mouthO=0,restR=-1,motion=0,rollP=0,talkUntil=0,shp={round:0,wide:0,smile:0},an=null,abuf=null,floorA=-1,visO=0;
+let safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,an=null,abuf=null,floorA=-1,audO=0;
+
+/* ---------- obličejový rig jako ve VTube Studiu ----------
+   1) z bodů obličeje změří parametry (pusa, obočí, natočení) v jednotkách vzdálenosti očí
+   2) odečte tvou klidovou tvář z kalibrace, přidá mrtvou zónu
+   3) vyhladí je filtrem One Euro (klid = bez chvění, pohyb = bez zpoždění)
+   4) parametry pohybují Kondomkovou tváří */
+class OneEuro{constructor(mc=1.2,b=.05,dc=1){this.mc=mc;this.b=b;this.dc=dc;this.x=null;this.dx=0;this.t=0}
+  a(c,dt){const r=2*Math.PI*c*dt;return r/(r+1)}
+  f(v,t){if(this.x===null){this.x=v;this.t=t;return v}const dt=Math.max(1e-3,t-this.t);this.t=t;
+    const dx=(v-this.x)/dt;this.dx+=this.a(this.dc,dt)*(dx-this.dx);const c=this.mc+this.b*Math.abs(this.dx);this.x+=this.a(c,dt)*(v-this.x);return this.x}}
+const PN=['open','wide','form','mx','bLi','bLo','bRi','bRo','yaw','pitch','jaw','puff','pucker'];
+const FX={};PN.forEach(n=>FX[n]=new OneEuro(n==='open'||n==='jaw'?2.2:1.2,n==='open'||n==='jaw'?.9:.3));
+const PR={};PN.forEach(n=>PR[n]=0);
+let NEU=null;try{NEU=JSON.parse(localStorage.getItem('duchNeutral')||'null')}catch(e){}
+let calib=null;
+const startCalib=()=>{calib={n:0,sum:{},until:performance.now()+3000};$('#calib').style.display='block'};
+$('#calibBtn').addEventListener('click',()=>{panel.classList.remove('open');startCalib()});
+function measure(r){
+  const M=cur.mid,c=Math.cos(-cur.a),sn=Math.sin(-cur.a),d=cur.d;
+  const lc=i=>{const q=P(face[i]),x=q.x-M.x,y=q.y-M.y;return{x:(x*c-y*sn)/d,y:(x*sn+y*c)/d}};
+  const up=lc(13),lo=lc(14),cL=lc(291),cR=lc(61),nose=lc(1);
+  const bs=r.faceBlendshapes?.[0]?.categories||[],sc=n=>bs.find(q=>q.categoryName===n)?.score||0;
+  return{open:lo.y-up.y,wide:cR.x-cL.x,form:(up.y+lo.y)/2-(cL.y+cR.y)/2,mx:(cL.x+cR.x)/2,
+    bLi:lc(336).y,bLo:lc(300).y,bRi:lc(107).y,bRo:lc(70).y,yaw:nose.x,pitch:nose.y,
+    jaw:sc('jawOpen')-sc('mouthClose'),puff:sc('cheekPuff'),pucker:Math.max(sc('mouthPucker'),sc('mouthFunnel'))};
+}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const dz=(v,z)=>Math.sign(v)*Math.max(0,Math.abs(v)-z);
+function rig(r,t){
+  const m=measure(r),ts=t/1000;
+  if(calib){for(const k in m)calib.sum[k]=(calib.sum[k]||0)+m[k];calib.n++;
+    const left=Math.ceil((calib.until-t)/1000);$('#calibN').textContent=Math.max(1,left);
+    if(t>calib.until&&calib.n>10){NEU={};for(const k in m)NEU[k]=calib.sum[k]/calib.n;try{localStorage.setItem('duchNeutral',JSON.stringify(NEU))}catch(e){}calib=null;$('#calib').style.display='none'}}
+  if(!NEU){startCalib();return}
+  const D=k=>m[k]-NEU[k],ex=S.expr,mg=S.mouth;
+  const raw={
+    open:clamp(Math.max(dz(D('open'),.018)/.3,dz(D('jaw'),.04)*1.6)*mg,0,1),
+    wide:clamp(dz(D('wide'),.02)/.18*ex,-1,1),
+    form:clamp(dz(D('form'),.012)/.07*ex,-1,1),
+    mx:clamp(dz(D('mx'),.01)/.1*ex,-1,1),
+    bLi:clamp(-dz(D('bLi'),.012)/.07*ex,-1,1),bLo:clamp(-dz(D('bLo'),.012)/.07*ex,-1,1),
+    bRi:clamp(-dz(D('bRi'),.012)/.07*ex,-1,1),bRo:clamp(-dz(D('bRo'),.012)/.07*ex,-1,1),
+    yaw:clamp(D('yaw')/.35,-1,1),pitch:clamp(D('pitch')/.25,-1,1),
+    jaw:0,puff:clamp((m.puff-NEU.puff-.1)*2*ex,0,1),pucker:clamp((m.pucker-NEU.pucker-.08)*1.8*ex,0,1)};
+  for(const k of PN)PR[k]=FX[k].f(raw[k],ts);
+}
+// ukázka bez kamery: Kondomek předvádí výrazy
+function demoRig(t){const s=t/1000,ph=(s/2.2|0)%5;
+  const tg={open:Math.max(0,Math.sin(s*9))*.6*(ph<2),form:[.8,0,-.7,0,.3][ph],bLi:[.4,.8,-.9,0,0][ph],bRi:[.4,.8,-.9,.6,0][ph],bLo:[.3,.8,.2,0,0][ph],bRo:[.3,.8,.2,.8,0][ph],
+    wide:[.4,0,-.2,0,0][ph],pucker:[0,0,0,0,.9][ph],yaw:Math.sin(s*.7)*.6,pitch:Math.sin(s*.5)*.3,mx:0,puff:0,jaw:0};
+  for(const k of PN)PR[k]=FX[k].f(tg[k]||0,s)}
 
 function loop(t){
   requestAnimationFrame(loop);
@@ -344,33 +397,20 @@ function loop(t){
       const ok=(r.faceLandmarks.length===1)&&yaw>.3&&yaw<.7&&nd/dist(fl,fr)>.3&&jump<.35&&(!cur||Math.abs(nd/cur.d-1)<.25);
       okRun=ok?okRun+1:0;safe=okRun>=3;
       cur={mid:{x:(L.x+Rr.x)/2,y:(L.y+Rr.y)/2},d:dist(L,Rr),a:Math.atan2(Rr.y-L.y,Rr.x-L.x)};
-      const mw=dist(P(face[78]),P(face[308])),op=dist(P(face[13]),P(face[14]));
-      // pusa: model (jawOpen) + vzdálenost rtů proti klidové poloze, která se sama kalibruje
-      const ratio=op/mw;if(restR<0)restR=ratio;restR=ratio<restR?lerp(restR,ratio,.3):lerp(restR,ratio,.003);
-      const bs=r.faceBlendshapes?.[0]?.categories||[],sc=n=>bs.find(c=>c.categoryName===n)?.score||0;
-      // tvar pusy z modelu (52 výrazových bodů): otevření, šířka, špulení, úsměv
-      const lowr=(sc('mouthLowerDownLeft')+sc('mouthLowerDownRight'))/2,upr=(sc('mouthUpperUpLeft')+sc('mouthUpperUpRight'))/2;
-      const vr=Math.max((ratio-restR)/.12,sc('jawOpen')*2.6+(lowr+upr)*.9-.04);
-      const vo=Math.min(1,Math.max(0,vr*S.mouth/2.2));
-      motion=lerp(motion,Math.abs(vo-visO)*30+Math.abs(sc('mouthRollLower')-rollP)*10,.25);rollP=sc('mouthRollLower');
-      visO=vo;if(motion>.35)talkUntil=t+450;
-      shp.round=lerp(shp.round,Math.max(sc('mouthFunnel'),sc('mouthPucker')*.8),.6);
-      shp.wide=lerp(shp.wide,(sc('mouthStretchLeft')+sc('mouthStretchRight'))/2,.6);
-      shp.smile=lerp(shp.smile,(sc('mouthSmileLeft')+sc('mouthSmileRight'))/2,.4);
+      rig(r,t);
       if(!sm)sm={mid:{...cur.mid},d:cur.d,a:cur.a};
       else{sm.mid.x=lerp(sm.mid.x,cur.mid.x,.5);sm.mid.y=lerp(sm.mid.y,cur.mid.y,.5);sm.d=lerp(sm.d,cur.d,.25);sm.a=angLerp(sm.a,cur.a,.5)}
-    }
+    }else if(!demo){for(const k of PN)PR[k]=FX[k].f(0,t/1000)}
   }
-  // hlas: hlasitost z mikrofonu proti šumu v místnosti, s přirozeným „klapáním“
-  let audO=0;
-  if(an&&S.voice){an.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];const rms=Math.sqrt(q/abuf.length)+1e-6;
+  if(demo)demoRig(t);
+  // hlas (volitelně): jen zesílí pohyb pusy, když už ji otevíráš
+  audO=0;
+  if(an&&S.voice&&face){an.getFloatTimeDomainData(abuf);let q=0;for(let k=0;k<abuf.length;k++)q+=abuf[k]*abuf[k];const rms=Math.sqrt(q/abuf.length)+1e-6;
     if(floorA<0)floorA=rms;floorA=rms<floorA?lerp(floorA,rms,.2):lerp(floorA,rms,.0015);
-    const lv=Math.min(1,Math.max(0,(rms/floorA-2.2)/7))*S.mouth/2.2;
-    audO=(face&&t<talkUntil&&lv>.05)?Math.min(1,lv*(.5+.5*Math.abs(Math.sin(t/80)))*1.3):0}
-  const tgt=face?Math.max(visO,audO*.85):0;mouthO=lerp(mouthO,tgt,tgt>mouthO?.8:.5);
+    const lv=clamp((rms/floorA-2.5)/7,0,1);if(PR.open>.06)audO=lv*.35}
   drawScene(t);
   if(deskA>.01){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(0,0,0,${.28*deskA})`;ctx.fillRect(0,0,W,H)}
-  $('#lost').style.display=!demo&&t-seen>1500?'block':'none';
+  $('#lost').style.display=!demo&&!calib&&t-seen>1500?'block':'none';
   drawGhost(t);
 }
 
@@ -390,40 +430,53 @@ function drawGhost(t){
   ctx.shadowColor='rgba(184,240,74,.55)';ctx.shadowBlur=10*R;
   ctx.drawImage(edgy?IMG.bodyE:IMG.body,-60,0,520,560);
   ctx.shadowBlur=0;
-  // oční důlky
+  // tvář: natočení hlavy posouvá oči a pusu (paralaxa), vše podle parametrů
+  const Gf=G.translate(PR.yaw*16,PR.pitch*9);
+  ctx.setTransform(Gf);
   const es=S.eye;
+  // tváře při nafouknutí a ruměnec při úsměvu
+  if(PR.puff>.05){ctx.fillStyle=`rgba(241,255,176,${.55*PR.puff})`;for(const x of [138,274]){ctx.beginPath();ctx.ellipse(x,206,18+14*PR.puff,14+10*PR.puff,0,0,7);ctx.fill()}}
+  if(PR.form>.3){ctx.fillStyle=`rgba(255,120,140,${(PR.form-.3)*.45})`;for(const x of [146,262]){ctx.beginPath();ctx.ellipse(x,196,14,7,0,0,7);ctx.fill()}}
+  // oční důlky (při zamračení se přimhouří shora)
   ctx.fillStyle='#1e3a08';
-  for(const e of [SVG_L,SVG_R]){ctx.beginPath();ctx.ellipse(e.x,e.y,22*es,17*es,0,0,7);ctx.fill()}
+  for(const [e,bi] of [[SVG_L,PR.bLi],[SVG_R,PR.bRi]]){const sq=Math.max(0,-bi)*4;ctx.beginPath();ctx.ellipse(e.x,e.y+sq*.5,22*es,17*es-sq*.5,0,0,7);ctx.fill()}
   if(S.realEyes&&safe&&face&&cur&&t-detAt<150){
     // skutečné oči
     const Sm=simil(cur.mid.x,cur.mid.y,cur.a-SVG_A,cur.d/SVG_DIST,SVG_MID.x,SVG_MID.y);
-    maskCtx.setTransform(1,0,0,1,0,0);maskCtx.clearRect(0,0,W,H);maskCtx.setTransform(G);
+    maskCtx.setTransform(1,0,0,1,0,0);maskCtx.clearRect(0,0,W,H);maskCtx.setTransform(Gf);
     for(const e of [SVG_L,SVG_R]){const rx=18*es,ry=13*es;maskCtx.save();maskCtx.translate(e.x,e.y);maskCtx.scale(1,ry/rx);
       const gr=maskCtx.createRadialGradient(0,0,0,0,0,rx);gr.addColorStop(0,'#000');gr.addColorStop(.7,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');
       maskCtx.fillStyle=gr;maskCtx.beginPath();maskCtx.arc(0,0,rx,0,7);maskCtx.fill();maskCtx.restore()}
     eyeCtx.setTransform(1,0,0,1,0,0);eyeCtx.globalCompositeOperation='source-over';eyeCtx.clearRect(0,0,W,H);
-    eyeCtx.setTransform(G.multiply(Sm.inverse()).multiply(VM));eyeCtx.filter='brightness(1.12) contrast(1.08)';eyeCtx.drawImage(video,0,0);eyeCtx.filter='none';
+    eyeCtx.setTransform(Gf.multiply(Sm.inverse()).multiply(VM));eyeCtx.filter='brightness(1.12) contrast(1.08)';eyeCtx.drawImage(video,0,0);eyeCtx.filter='none';
     eyeCtx.setTransform(1,0,0,1,0,0);eyeCtx.globalCompositeOperation='destination-in';eyeCtx.drawImage(maskCv,0,0);
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(eyeCv,0,0);ctx.restore();
   }else{
-    // bez obličeje: Kondomkovy původní oči
+    // bez jistého sledování: Kondomkovy kreslené oči
     for(const e of [SVG_L,SVG_R]){ctx.fillStyle='#2c5410';ctx.beginPath();ctx.ellipse(e.x,e.y,10,13,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x+3,e.y-5,3.5,0,7);ctx.fill()}
   }
-  // pusa podle tvé pusy: šířka, kulatost a úsměv z modelu, otevření z rtů a hlasu
-  const o=mouthO,rd=shp.round,sm2=shp.smile;
-  const hw=30*(1+.35*shp.wide+.25*sm2-.5*rd),cy=208,lift=sm2*7;
-  ctx.lineCap='round';ctx.lineJoin='round';
-  if(o<.07){ctx.strokeStyle='#2c5410';ctx.lineWidth=5;ctx.beginPath();
-    if(rd>.45){ctx.ellipse(206,cy,7+6*(1-rd),5,0,0,7)}
-    else{ctx.moveTo(206-hw,cy-2-lift);ctx.quadraticCurveTo(206,cy+18+lift,206+hw,cy-2-lift)}
+  // obočí: vnitřní a vnější konec zvlášť (zamračení, údiv, zvednuté obočí)
+  ctx.strokeStyle='#2c5410';ctx.lineWidth=6;ctx.lineCap='round';
+  for(const [ex,ey,bi,bo,dir] of [[170,140,PR.bLi,PR.bLo,-1],[234,142,PR.bRi,PR.bRo,1]]){
+    const inX=ex-dir*22,outX=ex+dir*22,inY=ey-bi*13+(bi<0?-bi*3:0),outY=ey-bo*11;
+    ctx.beginPath();ctx.moveTo(outX,outY);ctx.quadraticCurveTo(ex,Math.min(inY,outY)-6+Math.max(0,-bi)*5,inX,inY);ctx.stroke()}
+  // pusa: otevření, šířka, úsměv/zamračení, špulení, posun do strany
+  const o=clamp(PR.open+audO,0,1),fm=clamp(PR.form+.3,-1,1),pk=PR.pucker,cx=206+PR.mx*14,cy=212;
+  const hw=Math.max(8,30*(1+.4*PR.wide+.2*Math.max(0,fm)-.6*pk)),cornerY=cy-fm*10;
+  ctx.lineJoin='round';
+  if(o<.05){ctx.lineWidth=5;ctx.beginPath();
+    if(pk>.45){ctx.ellipse(cx,cy,6+5*(1-pk),5,0,0,7)}
+    else{ctx.moveTo(cx-hw,cornerY);ctx.quadraticCurveTo(cx,cy+fm*12,cx+hw,cornerY)}
     ctx.stroke()}
-  else{const h=8+44*o,top=cy-h*(.25+.2*rd),bot=cy+h*(.75-.2*rd);
-    ctx.fillStyle='#1e3a08';ctx.strokeStyle='#2c5410';ctx.lineWidth=3.5;ctx.beginPath();
-    if(rd>.45){ctx.ellipse(206,(top+bot)/2,hw*.9,(bot-top)/2,0,0,7)}
-    else{ctx.moveTo(206-hw,cy-lift);ctx.quadraticCurveTo(206,top*2-cy+lift*.5,206+hw,cy-lift);ctx.quadraticCurveTo(206,bot*2-cy,206-hw,cy-lift);ctx.closePath()}
+  else{const h=6+46*o,topC=cy-h*.35+fm*4,botC=cy+h*(1.1+.2*Math.max(0,fm));
+    ctx.fillStyle='#1e3a08';ctx.lineWidth=3.5;ctx.beginPath();
+    if(pk>.45){ctx.ellipse(cx,cy+h*.3,hw*.75,h*.6+4,0,0,7)}
+    else{ctx.moveTo(cx-hw,cornerY);ctx.quadraticCurveTo(cx,topC,cx+hw,cornerY);ctx.quadraticCurveTo(cx,botC,cx-hw,cornerY);ctx.closePath()}
     ctx.fill();ctx.stroke();
-    // tmavší hloubka úst (žádný jazyk)
-    ctx.save();ctx.clip();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(206,bot,hw*.7,(bot-top)*.35,0,0,7);ctx.fill();ctx.restore()}
+    ctx.save();ctx.clip();
+    if(o>.25&&pk<.45&&fm>-.3){ctx.fillStyle='#f4ffd6';ctx.beginPath();ctx.ellipse(cx,Math.min(topC,cornerY)+2,hw*.7,5+3*o,0,0,7);ctx.fill()}
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,botC-h*.2,hw*.6,h*.3,0,0,7);ctx.fill();ctx.restore()}
+  ctx.setTransform(G);
   // pravá ruka: mávání nebo prostředníček
   let wa=0;
   if(!edgy&&S.wave){const ph=sec%12;if(ph<2.6)wa=Math.sin(ph*Math.PI*2/1.3)*.3*Math.sin(ph/2.6*Math.PI)}
