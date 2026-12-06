@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 12</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 13</p>
   </div>
 </div>
 
@@ -97,6 +97,8 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
   <div class="row"><span>Chování</span><div class="seg" id="beh">
     <button data-k="realEyes">Skutečné oči</button><button data-k="voice">Pusa podle hlasu</button><button data-k="wave">Mává</button><button data-k="edgy">Drzý režim</button></div></div>
 
+  <h3>Výpočet</h3>
+  <div class="row"><span>Rozpoznání obličeje běží na (po změně stránku obnov)</span><div class="seg" id="calc"><button data-v="cpu">Procesoru (spolehlivé)</button><button data-v="gpu">Grafice (rychlejší, ne na všech telefonech)</button></div></div>
   <div class="acts"><button id="reset">Vrátit na místo</button><button id="fs">Celá obrazovka</button><button class="go" id="close">Hotovo</button></div>
 </div>
 
@@ -111,7 +113,7 @@ const video=document.createElement('video');video.playsInline=true;video.muted=t
 video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(video);
 
 /* ---------- nastavení ---------- */
-const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',realEyes:true,near:.2,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',calc:'cpu',realEyes:true,near:.2,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem('duch5')||'{}')}}catch(e){}
 if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';S.eye=Math.min(S.eye,1.3);
@@ -120,7 +122,7 @@ const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button')
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;sync();save();if(key==='hue')sceneDirty=true});sync()};
 const tog=id=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.k])));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=!S[b.dataset.k];sync();save()});sync()};
-seg('#bg','bg');seg('#hue','hue');seg('#mode','mode');tog('#anim');tog('#beh');
+seg('#bg','bg');seg('#calc','calc');seg('#hue','hue');seg('#mode','mode');tog('#anim');tog('#beh');
 ['glow','size','eye','near','mouth','expr'].forEach(k=>{const r=$('#'+k);r.value=S[k];r.addEventListener('input',()=>{S[k]=+r.value;save()})});
 const panel=$('#panel');
 const nearUI=()=>{$('#nearVal').textContent=Math.round(S.near*100)};nearUI();$('#near').addEventListener('input',nearUI);
@@ -334,11 +336,11 @@ $('#go').addEventListener('click',async()=>{
     const {FaceLandmarker,FilesetResolver}=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/vision_bundle.mjs`);
     const files=await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/wasm`);
     const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:2});
-    let pref='GPU';try{pref=localStorage.getItem('duchDelegate')||'GPU'}catch(e){}
+    let pref=S.calc==='gpu'?'GPU':'CPU';
     try{lm=await FaceLandmarker.createFromOptions(files,opts(pref));delegate=pref}catch(e){lm=await FaceLandmarker.createFromOptions(files,opts('CPU'));delegate='CPU'}
     // některé telefony (Samsung) s GPU obličej nenajdou: po 4 s bez obličeje přepnout na procesor
     switchCPU=async()=>{if(delegate==='CPU'||switching)return;switching=true;msgTop('Přepínám výpočet obličeje na procesor…');
-      try{const n=await FaceLandmarker.createFromOptions(files,opts('CPU'));lm.close?.();lm=n;delegate='CPU';lastTs=0;try{localStorage.setItem('duchDelegate','CPU')}catch(e){}}catch(e){}
+      try{const n=await FaceLandmarker.createFromOptions(files,opts('CPU'));lm.close?.();lm=n;delegate='CPU';lastTs=0;}catch(e){}
       switching=false;detStart=performance.now()};
   }catch(e){msg('Model obličeje se nenačetl. Zkontroluj připojení k internetu a zkus to znovu.',true);$('#go').disabled=false;return}
   $('#start').remove();
@@ -436,8 +438,7 @@ function loop(t){
     let r={};try{r=lm.detectForVideo(frameCv,ts);detErr=''}catch(e){r={};detErr=String(e).slice(0,80)}
     detAt=t;if(!detStart)detStart=t;nDet++;
     nFaces=r.faceLandmarks?.length||0;
-    if(nFaces)everFace=true;
-    else if(!everFace&&!demo&&t-detStart>4000&&switchCPU)switchCPU();
+    if(!demo&&!everFace&&t-detStart>5000&&switchCPU)switchCPU();
     // víc obličejů (plakát, obrazovka, někdo za tebou): vezmi ten největší
     const fsz=f=>Math.hypot((f[263].x-f[33].x)*frameCv.width,(f[263].y-f[33].y)*frameCv.height);
     const all=(r.faceLandmarks||[]).map(f=>({f,z:fsz(f)})).filter(o=>Number.isFinite(o.z)&&o.z>4).sort((a,b)=>b.z-a.z);
@@ -451,7 +452,7 @@ function loop(t){
       const ok=other<.45&&nd>4&&yaw>.3&&yaw<.7&&nd/dist(fl,fr)>.3&&jump<.35&&(!cur||Math.abs(nd/cur.d-1)<.25);
       okRun=ok?okRun+1:0;safe=okRun>=3;
       if(!(nd>4)||!Number.isFinite(L.x+Rr.x+L.y+Rr.y)){face=null;safe=false}else{
-      cur={mid:{x:(L.x+Rr.x)/2,y:(L.y+Rr.y)/2},d:dist(L,Rr),a:Math.atan2(Rr.y-L.y,Rr.x-L.x)};
+      cur={mid:{x:(L.x+Rr.x)/2,y:(L.y+Rr.y)/2},d:dist(L,Rr),a:Math.atan2(Rr.y-L.y,Rr.x-L.x)};everFace=true;
       rig(r,t);
       if(!sm)sm={mid:{...cur.mid},d:cur.d,a:cur.a};
       else{sm.mid.x=lerp(sm.mid.x,cur.mid.x,.5);sm.mid.y=lerp(sm.mid.y,cur.mid.y,.5);sm.d=lerp(sm.d,cur.d,.25);sm.a=angLerp(sm.a,cur.a,.5)}}
@@ -549,6 +550,7 @@ const SPOTS=[[.15,.42],[.3,.34],[.45,.28],[.6,.22],[.38,.46],[.22,.52],[.5,.4],[
 function place(t){
   const dt=Math.min(100,lastF?t-lastF:16);lastF=t;
   if(face&&cur){const dn=cur.d/(fs*Math.min(frameCv.width,frameCv.height));dnS=dnS?lerp(dnS,dn,.12):dn}
+  if(!face&&t-seen>2000)isNear=false;
   if(isNear&&dnS<S.near-.015)isNear=false;else if(!isNear&&dnS>S.near+.015)isNear=true;
   if(panel.classList.contains('open')&&t>meterAt){meterAt=t+250;$('#nearNow').textContent=face?Math.round(dnS*100):'–'}
   let st=S.mode;
@@ -569,7 +571,9 @@ function place(t){
     ta+=Math.max(-.22,Math.min(.22,w.vx*2.2))+Math.sin(t/260)*.03*(w.vx?1:0);
   }else if(st==='hlava'){tx=sm.mid.x;ty=sm.mid.y;ts=sm.d/SVG_DIST*1.25*S.size}
   else{tx=S.ax*W+off.x;ty=S.ay*H+off.y;ts=W*.44/340*S.size}
-  if(!gp)gp={x:tx,y:ty,s:ts,a:ta};
+  if(![tx,ty,ts,ta].every(Number.isFinite)){tx=W*.3;ty=H*.42;ts=W*.3/340;ta=0}
+  tx=clamp(tx,W*.05,W*.95);ty=clamp(ty,H*.12,H*.85);
+  if(!gp||![gp.x,gp.y,gp.s,gp.a].every(Number.isFinite))gp={x:tx,y:ty,s:ts,a:ta};
   const k=1-Math.exp(-dt/(st==='hlava'?60:260));
   gp.x=lerp(gp.x,tx,k);gp.y=lerp(gp.y,ty,k);gp.s=lerp(gp.s,ts,k);gp.a=angLerp(gp.a,ta,k);
   deskA=lerp(deskA,st==='stul'?1:0,1-Math.exp(-dt/300));
