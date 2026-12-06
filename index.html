@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 26</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 27</p>
   </div>
 </div>
 
@@ -385,7 +385,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=26;
+const VERSION=27;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -428,7 +428,7 @@ function handleCmd(m){
 let fpsN=0,fpsV=0,fpsAt=0,stateAt=0,curSt='';
 function pubState(){if(!RM.cl?.connected)return;
   const st={v:VERSION,t:Date.now(),fps:fpsV,calc:delegate,faces:nFaces,safe,calib:!!NEU,calibrating:!!calib,near:+(dnS||0).toFixed(3),st:curSt,
-    override,tongue:forceTongue,tcal:!!TON,tongueSeen:!!lastTongue,bright:Math.round(bright),cam:!!frameCv.width,
+    override,tongue:forceTongue,tcal:!!TON,dbg,tongueSeen:!!lastTongue,bright:Math.round(bright),cam:!!frameCv.width,
     s:Object.fromEntries(['bg','hue','mode','lips','thin','hat','top','neck','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
   try{RM.cl.publish(rmTopic()+'/state',JSON.stringify(st),{retain:false})}catch(e){}}
 function tickRemote(t){fpsN++;if(t>fpsAt){fpsV=fpsN;fpsN=0;fpsAt=t+1000}if(S.remote&&t>stateAt){stateAt=t+1000;pubState()}}
@@ -450,7 +450,7 @@ async function useTrack(){
     fctx.drawImage(f,0,0);f.close();trackFresh=true}}catch(e){srcMode='video'}}
 const DIAG=location.search.includes('ladeni');
 function diag(t){if(!DIAG)return;const el=$('#diag');if(t<(el.dataset.t|0))return;el.dataset.t=t+300;
-  el.textContent=`video ${video.videoWidth}×${video.videoHeight} stav ${video.readyState} čas ${video.currentTime.toFixed(1)}\nzdroj ${srcMode} snímek ${frameCv.width}×${frameCv.height} jas ${bright.toFixed(1)}\nvýpočet ${delegate} detekcí ${nDet} obličejů ${nFaces} (vybrán největší) bezpečné ${safe}\nkalibrace ${NEU?'hotová':'ne'} blízkost ${Math.round((dnS||0)*100)} (stůl od ${Math.round(S.near*100)}) ${detErr}`}
+  el.textContent=`video ${video.videoWidth}×${video.videoHeight} stav ${video.readyState} čas ${video.currentTime.toFixed(1)}\nzdroj ${srcMode} snímek ${frameCv.width}×${frameCv.height} jas ${bright.toFixed(1)}\nvýpočet ${delegate} detekcí ${nDet} obličejů ${nFaces} (vybrán největší) bezpečné ${safe}\nkalibrace ${NEU?'hotová':'ne'} blízkost ${Math.round((dnS||0)*100)} (stůl od ${Math.round(S.near*100)}) ${detErr}\n${dbg}`}
 let delegate='GPU',switching=false,switchCPU=null,detStart=0,everFace=false,lastTs=0;
 const msgTop=t=>{const l=$('#lost');l.textContent=t;l.style.display='block'};
 const camOpts={audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}};
@@ -505,7 +505,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const avg=pts=>({x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length});
 const lerp=(a,b,k)=>a+(b-a)*k;
 const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
-let badRun=0,faceIdx=0,noVid=0,restarting=false,safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,an=null,abuf=null,floorA=-1,audO=0;
+let dbg='',badRun=0,faceIdx=0,noVid=0,restarting=false,safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,an=null,abuf=null,floorA=-1,audO=0;
 
 /* ---------- obličejový rig jako ve VTube Studiu ----------
    1) z bodů obličeje změří parametry (pusa, obočí, natočení) v jednotkách vzdálenosti očí
@@ -653,7 +653,7 @@ function loop(t){
       okRun=ok?okRun+1:0;safe=okRun>=3;
       // věrohodnost: nesmysl (strop, ruka, část obličeje) Kondomkem nehýbe
       const roll=Math.atan2(Rr.y-L.y,Rr.x-L.x),fwid=dist(fl,fr)||1,plaus=nd/fwid>.25&&nd/fwid<.7&&yaw>.12&&yaw<.88&&Math.abs(roll)<1.05&&nd>Math.min(W,H)*.02;
-      badRun=plaus?0:badRun+1;
+      badRun=plaus?0:badRun+1;dbg=`poměr ${(nd/fwid).toFixed(2)} natočení ${yaw.toFixed(2)} náklon ${(roll*57).toFixed(0)}° věrohodný ${plaus}`;
       if(!(nd>4)||!Number.isFinite(L.x+Rr.x+L.y+Rr.y)||!plaus){face=null;safe=false;if(badRun>3)for(const k of PN)PR[k]=FX[k].f(0,t/1000)}else{
       cur={mid:{x:(L.x+Rr.x)/2,y:(L.y+Rr.y)/2},d:dist(L,Rr),a:Math.atan2(Rr.y-L.y,Rr.x-L.x)};everFace=true;
       rig(r,t);captureLips();
