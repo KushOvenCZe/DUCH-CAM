@@ -70,6 +70,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" data-e="pusa">Pusinka</button>
   <button class="t" data-e="tvare">Nafouklé tváře</button>
   <button class="t" data-e="znechuceny">Znechucený</button>
+  <button class="t" data-e="grimasa">Grimasa</button>
   <button class="t" id="tongue">Jazyk</button>
 </div>
 
@@ -81,7 +82,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" data-k="mode" data-v="volne">Stojí, kam ho dám</button>
   <button class="t" data-k="mode" data-v="hlava">Sleduje hlavu</button>
   <button class="t" id="home">Vrátit na místo</button>
-  <button class="t wide" id="calib">Zkalibrovat obličej</button>
+  <button class="t" id="calib">Zkalibrovat obličej</button>
+  <button class="t" id="tcal">Naučit jazyk</button>
 </div>
 
 <h2>Přepínače</h2>
@@ -159,7 +161,7 @@ function render(st){
   document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(String(S[b.dataset.k])===b.dataset.v)));
   document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.b])));
   ADJ.forEach(([k])=>{const v=S[k];$('#o-'+k).textContent=k==='near'?Math.round(v*100):(+v).toFixed(2).replace(/\.?0+$/,'')});
-  $('#diag').textContent=`Verze ${st.v} · výpočet ${st.calc} · obličejů ${st.faces} · jas obrazu ${st.bright}\njazyk viděn: ${st.tongueSeen?'ano':'ne'} · trvalý výraz: ${st.override||'žádný'}`;
+  $('#diag').textContent=`Verze ${st.v} · výpočet ${st.calc} · obličejů ${st.faces} · jas obrazu ${st.bright}\njazyk viděn: ${st.tongueSeen?'ano':'ne'} · jazyk naučený: ${st.tcal?'ano':'ne'} · trvalý výraz: ${st.override||'žádný'}`;
   $('#errs').textContent=st.errs?.length?st.errs.join('\n'):'Žádné chyby.';
 }
 // stav spojení: online, když přišel stav v posledních 3 s
@@ -173,6 +175,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   else if(b.dataset.b)send({c:'set',k:b.dataset.b,v:!(S&&S[b.dataset.b])});
   else if(b.dataset.adj&&S){const a=ADJ.find(x=>x[0]===b.dataset.adj);send({c:'set',k:a[0],v:Math.min(a[4],Math.max(a[3],+(S[a[0]]+a[2]*+b.dataset.d).toFixed(3)))})}
   else if(b.id==='calib')send({c:'calib'});
+  else if(b.id==='tcal')send({c:'tcal'});
   else if(b.id==='home')send({c:'home'});
   if(navigator.vibrate)navigator.vibrate(15);
 });
