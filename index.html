@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 6</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 7</p>
   </div>
 </div>
 
@@ -288,18 +288,24 @@ function drawScene(t){
 }
 
 /* ---------- kamera a model obličeje ---------- */
+// mikrofon jen pro pohyb pusy, zvuk se nikam neposílá; zapne se až s volbou „Pusa podle hlasu“
+let micOn=false;
+function startMic(){if(micOn)return;micOn=true;
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(mic=>{
+    const ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(mic).connect(an);abuf=new Float32Array(an.fftSize);ac.resume?.()}).catch(()=>{micOn=false})}
+document.getElementById('beh').addEventListener('click',()=>{if(S.voice&&video.srcObject)startMic()});
 const msg=(t,err)=>{const m=$('#msg');m.textContent=t;m.className=err?'err':''};
 let lm=null;
 $('#go').addEventListener('click',async()=>{
   if(!isSecureContext||!navigator.mediaDevices?.getUserMedia){msg('Kamera jde zapnout jen na stránce přes https://.',true);return}
   $('#go').disabled=true;
+  const slow=setTimeout(()=>msg('Pořád čekám na kameru: povol ji v okně Chrome (případně v nastavení stránky přes ikonu vedle adresy).'),5000);
   try{msg('Zapínám kameru…');
     video.srcObject=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
-    await video.play();
-    // mikrofon jen pro pohyb pusy, zvuk se nikam neposílá
-    try{const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      const ac=new AudioContext();an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(mic).connect(an);abuf=new Float32Array(an.fftSize);ac.resume?.()}catch(e){an=null}
-  }catch(e){msg('Kamera je zablokovaná. Povol ji pro tuto stránku v nastavení Chrome a načti stránku znovu.',true);$('#go').disabled=false;return}
+    await Promise.race([video.play(),new Promise(r=>setTimeout(r,3000))]);
+    if(S.voice)startMic();
+  }catch(e){clearTimeout(slow);msg('Kamera je zablokovaná. Povol ji pro tuto stránku v nastavení Chrome a načti stránku znovu.',true);$('#go').disabled=false;return}
+  clearTimeout(slow);
   try{msg('Načítám model obličeje…');
     const V='0.10.14';
     const {FaceLandmarker,FilesetResolver}=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/vision_bundle.mjs`);
