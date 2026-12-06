@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 19</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 20</p>
   </div>
 </div>
 
@@ -85,7 +85,11 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
 
   <h3>Kondomek</h3>
   <div class="row"><span>Na hlavě</span><div class="seg" id="hat">
-    <button data-v="ksilt">Kšiltovka</button><button data-v="santa">Vánoční čepice</button><button data-v="nic">Nic</button></div></div>
+    <button data-v="ksilt">Kšiltovka</button><button data-v="kapuce">Kapuce</button><button data-v="santa">Vánoční čepice</button><button data-v="parohy">Sobí parohy</button><button data-v="kulich">Kulich</button><button data-v="sluchatka">Sluchátka</button><button data-v="koruna">Koruna</button><button data-v="nic">Nic</button></div></div>
+  <div class="row"><span>Oblečení</span><div class="seg" id="top"><button data-v="mikina">Mikina</button><button data-v="svetr">Vánoční svetr</button></div></div>
+  <div class="row"><span>Na krku</span><div class="seg" id="neck"><button data-v="nic">Nic</button><button data-v="sala">Šála</button><button data-v="motylek">Motýlek</button></div></div>
+  <div class="row"><span>Doplňky</span><div class="seg" id="acc"><button data-k="nose">Červený nos</button><button data-k="glasses">Sluneční brýle</button></div></div>
+  <div class="row"><span>Hotové outfity</span><div class="seg" id="outfit"><button data-o="zaklad">Základ</button><button data-o="vanoce">Vánoce</button><button data-o="sob">Sob Rudolf</button><button data-o="streamer">Streamer</button><button data-o="kral">Král</button><button data-o="frajer">Frajer</button></div></div>
   <div class="row"><span>Pozice</span><div class="seg" id="mode">
     <button data-v="auto">Podle vzdálenosti</button><button data-v="stul">U stolu</button><button data-v="pokoj">Poletuje po pokoji</button><button data-v="volne">Stojí, kam ho dám</button><button data-v="hlava">Sleduje hlavu</button></div></div>
   <div class="row" id="nearRow"><span>Podle vzdálenosti: blízko u telefonu sedí za stolem, dál od telefonu poletuje po pokoji.</span>
@@ -121,7 +125,7 @@ const video=document.createElement('video');video.playsInline=true;video.muted=t
 video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(video);
 
 /* ---------- nastavení ---------- */
-const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',hat:'ksilt',calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false,calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem('duch6')||'{}')}}catch(e){}
 if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';S.eye=Math.min(S.eye,1.3);
@@ -131,7 +135,8 @@ const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button')
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;sync();save();if(key==='hue')sceneDirty=true});sync();SYNCS.push(sync)};
 const tog=id=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.k])));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=!S[b.dataset.k];sync();save();if(b.dataset.k==='remote')rmToggle()});sync();SYNCS.push(sync)};
-seg('#bg','bg');seg('#calc','calc');seg('#hue','hue');seg('#mode','mode');seg('#hat','hat');tog('#anim');tog('#beh');tog('#remote');
+seg('#bg','bg');seg('#calc','calc');seg('#hue','hue');seg('#mode','mode');seg('#hat','hat');seg('#top','top');seg('#neck','neck');tog('#acc');
+$('#outfit').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Object.assign(S,OUTFITS[b.dataset.o]);save();syncAll()}});tog('#anim');tog('#beh');tog('#remote');
 const RANGES=['glow','size','eye','near','mouth','expr'];
 RANGES.forEach(k=>{const r=$('#'+k);r.value=S[k];r.addEventListener('input',()=>{S[k]=+r.value;save()})});
 const syncAll=()=>{SYNCS.forEach(f=>f());RANGES.forEach(k=>{$('#'+k).value=S[k]});sceneDirty=true};
@@ -197,7 +202,49 @@ const HATS={
 <path d="M104,104 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0" stroke="#e6e6dc" stroke-width="3" fill="none"/>
 <circle cx="344" cy="150" r="18" fill="#fbfbf6" stroke="#d8d8cf" stroke-width="2"/><circle cx="338" cy="144" r="6" fill="#fff"/></g>`,
   nic:''};
-const IMG={ecto:svgImg(ECTO),body:svgImg(BODY(false)),bodyE:svgImg(BODY(true)),hand:svgImg(HAND(false)),handE:svgImg(HAND(true)),hats:Object.fromEntries(Object.entries(HATS).map(([k,v])=>[k,v?svgImg(v):null]))};
+Object.assign(HATS,{
+  parohy:`<path d="M108,96 C112,52 288,52 292,96" stroke="#4a2f17" stroke-width="10" fill="none" stroke-linecap="round"/>
+<g stroke="#9a6a3a" stroke-width="10" stroke-linecap="round" fill="none"><path d="M140,66 C134,44 124,28 108,14 M132,44 C118,44 106,38 96,28 M120,26 C124,16 126,10 124,4"/><path d="M260,66 C266,44 276,28 292,14 M268,44 C282,44 294,38 304,28 M280,26 C276,16 274,10 276,4"/></g>
+<g stroke="#c49364" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"><path d="M138,60 C134,46 126,34 114,22"/><path d="M262,60 C266,46 274,34 286,22"/></g>
+<ellipse cx="114" cy="86" rx="16" ry="10" fill="#7a4d26" transform="rotate(-30 114 86)"/><ellipse cx="286" cy="86" rx="16" ry="10" fill="#7a4d26" transform="rotate(30 286 86)"/>`,
+  kapuce:`<path fill-rule="evenodd" d="M200,22 C108,22 74,100 78,182 C80,238 96,268 112,282 L288,282 C304,268 320,238 322,182 C326,100 292,22 200,22 Z M200,60 C146,60 118,102 118,168 C118,222 138,252 160,264 L240,264 C262,252 282,222 282,168 C282,102 254,60 200,60 Z" fill="url(#hoodie)" stroke="#000" stroke-width="2"/>
+<path d="M200,60 C146,60 118,102 118,168 C118,222 138,252 160,264 L240,264 C262,252 282,222 282,168 C282,102 254,60 200,60 Z" fill="none" stroke="#ffd21f" stroke-width="9"/>
+<path d="M200,26 C150,26 116,52 98,96" stroke="#3a3a3a" stroke-width="3" fill="none" opacity=".7"/>`,
+  kulich:`<path d="M110,114 C108,44 292,44 290,114 Z" fill="#2f8f3a" stroke="#1d5e25" stroke-width="3"/>
+<path d="M124,74 C170,62 230,62 276,74 M114,94 C170,84 230,84 286,94" stroke="#ffd21f" stroke-width="8" fill="none"/>
+<rect x="94" y="102" width="212" height="26" rx="12" fill="#ffd21f" stroke="#c79a00" stroke-width="2"/>
+<path d="M104,108 V122 M118,108 V122 M132,108 V122 M146,108 V122 M160,108 V122 M174,108 V122 M188,108 V122 M202,108 V122 M216,108 V122 M230,108 V122 M244,108 V122 M258,108 V122 M272,108 V122 M286,108 V122 M298,108 V122" stroke="#d9ad10" stroke-width="2"/>
+<circle cx="200" cy="40" r="22" fill="#f4f4ee" stroke="#d8d8cf" stroke-width="2"/><circle cx="193" cy="33" r="7" fill="#fff"/>`,
+  sluchatka:`<path d="M100,150 C96,40 304,40 300,150" stroke="#1b1b1f" stroke-width="14" fill="none" stroke-linecap="round"/>
+<path d="M112,120 C116,62 284,62 288,120" stroke="#b8f04a" stroke-width="3" fill="none" opacity=".8"/>
+<rect x="78" y="124" width="36" height="66" rx="16" fill="#1b1b1f" stroke="#b8f04a" stroke-width="3"/><rect x="286" y="124" width="36" height="66" rx="16" fill="#1b1b1f" stroke="#b8f04a" stroke-width="3"/>
+<rect x="86" y="140" width="10" height="34" rx="5" fill="#b8f04a" opacity=".85"/><rect x="304" y="140" width="10" height="34" rx="5" fill="#b8f04a" opacity=".85"/>`,
+  koruna:`<path d="M116,104 L124,34 L160,72 L200,20 L240,72 L276,34 L284,104 Z" fill="#ffd21f" stroke="#c79a00" stroke-width="4" stroke-linejoin="round"/>
+<rect x="112" y="96" width="176" height="20" rx="6" fill="#f0c010" stroke="#c79a00" stroke-width="3"/>
+<circle cx="124" cy="34" r="7" fill="#fff4a8"/><circle cx="200" cy="20" r="8" fill="#fff4a8"/><circle cx="276" cy="34" r="7" fill="#fff4a8"/>
+<circle cx="160" cy="106" r="6" fill="#e0245e"/><circle cx="200" cy="106" r="7" fill="#3aa0ff"/><circle cx="240" cy="106" r="6" fill="#2fbf5a"/>`,
+});
+// oblečení na těle a doplňky
+const TOPS={mikina:'',svetr:`<defs><clipPath id="torso"><path d="M98,262 C140,282 260,282 302,262 L308,398 C308,410 300,414 290,414 L110,414 C100,414 92,410 92,398 Z"/></clipPath></defs>
+<path d="M98,262 C140,282 260,282 302,262 L308,398 C308,410 300,414 290,414 L110,414 C100,414 92,410 92,398 Z" fill="#b3121f"/>
+<g clip-path="url(#torso)"><path d="M90,306 l12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12" stroke="#fff" stroke-width="5" fill="none"/>
+<path d="M90,380 l12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12 12,-12 12,12" stroke="#fff" stroke-width="5" fill="none"/>
+<g fill="#1f8a3a"><path d="M150,356 l14,-34 14,34 z"/><path d="M236,356 l14,-34 14,34 z"/></g><rect x="160" y="356" width="8" height="8" fill="#6b3d1e"/><rect x="246" y="356" width="8" height="8" fill="#6b3d1e"/>
+<g fill="#fff"><circle cx="200" cy="336" r="5"/><circle cx="120" cy="336" r="3"/><circle cx="280" cy="336" r="3"/><circle cx="205" cy="396" r="3"/></g></g>
+<rect x="94" y="398" width="212" height="18" rx="6" fill="#fff"/><rect x="94" y="398" width="212" height="18" rx="6" fill="none" stroke="#ddd" stroke-width="2"/>
+<path d="M102,272 C80,290 62,310 48,332 L70,346 C82,328 96,312 112,300 Z" fill="#b3121f"/><path d="M298,272 C320,284 338,296 350,312 L330,328 C320,316 304,306 290,300 Z" fill="#b3121f"/>
+<rect x="40" y="328" width="34" height="14" rx="6" fill="#fff" transform="rotate(32 57 335)"/><rect x="328" y="306" width="30" height="14" rx="6" fill="#fff" transform="rotate(-38 343 313)"/>
+<circle cx="44" cy="350" r="17" fill="url(#slime)" stroke="#e2ff8c" stroke-width="3"/>`};
+const NECKS={nic:'',sala:`<path d="M96,258 C140,284 260,284 304,258 L306,282 C260,306 140,306 94,282 Z" fill="#d61f2c" stroke="#8f1018" stroke-width="2"/>
+<path d="M120,268 v24 M150,276 v24 M180,280 v24 M210,280 v24 M240,278 v24 M270,272 v24" stroke="#fbfbf6" stroke-width="8"/>
+<path d="M236,290 L262,372 L236,378 L214,296 Z" fill="#d61f2c" stroke="#8f1018" stroke-width="2"/><path d="M224,316 l26,-6 M230,340 l26,-6" stroke="#fbfbf6" stroke-width="8"/>
+<path d="M240,378 v10 M248,376 v10 M256,374 v10" stroke="#d61f2c" stroke-width="4" stroke-linecap="round"/>`,
+motylek:`<path d="M200,282 L162,262 L162,302 Z" fill="#e0245e" stroke="#9c1240" stroke-width="3" stroke-linejoin="round"/><path d="M200,282 L238,262 L238,302 Z" fill="#e0245e" stroke="#9c1240" stroke-width="3" stroke-linejoin="round"/>
+<rect x="190" y="272" width="20" height="20" rx="6" fill="#c41a50"/><circle cx="174" cy="282" r="3" fill="#ffd21f"/><circle cx="226" cy="282" r="3" fill="#ffd21f"/>`};
+const OUTFITS={zaklad:{hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false},vanoce:{hat:'santa',top:'svetr',neck:'sala',nose:false,glasses:false},
+  sob:{hat:'parohy',top:'mikina',neck:'sala',nose:true,glasses:false},streamer:{hat:'sluchatka',top:'mikina',neck:'nic',nose:false,glasses:false},
+  kral:{hat:'koruna',top:'mikina',neck:'motylek',nose:false,glasses:false},frajer:{hat:'kapuce',top:'mikina',neck:'nic',nose:false,glasses:true}};
+const IMG={ecto:svgImg(ECTO),body:svgImg(BODY(false)),bodyE:svgImg(BODY(true)),hand:svgImg(HAND(false)),handE:svgImg(HAND(true)),hats:Object.fromEntries(Object.entries(HATS).map(([k,v])=>[k,v?svgImg(v):null])),tops:Object.fromEntries(Object.entries(TOPS).map(([k,v])=>[k,v?svgImg(v):null])),necks:Object.fromEntries(Object.entries(NECKS).map(([k,v])=>[k,v?svgImg(v):null]))};
 const SVG_L={x:170,y:168},SVG_R={x:234,y:170};
 const SVG_MID={x:202,y:169},SVG_DIST=Math.hypot(64,2),SVG_A=Math.atan2(2,64);
 const simil=(tx,ty,a,s,px,py)=>new DOMMatrix().translateSelf(tx,ty).rotateSelf(a*180/Math.PI).scaleSelf(s,s).translateSelf(-px,-py);
@@ -313,7 +360,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=19;
+const VERSION=20;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -337,8 +384,8 @@ const rmToggle=()=>{if(S.remote)rmConnect();else{rmDisconnect();RM.state='vypnut
 $('#rmCopy').addEventListener('click',()=>{navigator.clipboard?.writeText(rmLink()).then(()=>{$('#rmCopy').textContent='Odkaz zkopírován'},()=>{});});
 $('#rmNew').addEventListener('click',()=>{RM.code=newCode();if(S.remote)rmConnect();rmUI()});
 const LIM={size:[.5,1.8],mouth:[.5,2.5],expr:[.5,2.5],eye:[.7,1.3],glow:[0,1.5],near:[.08,.4]};
-const ENUM={bg:['loznice','cerna','zelena'],hue:['0','215','105','165','275','315','duha'],mode:['auto','stul','pokoj','volne','hlava'],hat:['ksilt','santa','nic']};
-const BOOL=['realEyes','voice','wave','edgy','breathe','squirrel'];
+const ENUM={bg:['loznice','cerna','zelena'],hue:['0','215','105','165','275','315','duha'],mode:['auto','stul','pokoj','volne','hlava'],hat:Object.keys(HATS),top:Object.keys(TOPS),neck:Object.keys(NECKS)};
+const BOOL=['realEyes','voice','wave','edgy','breathe','squirrel','nose','glasses'];
 function handleCmd(m){
   if(m.c==='set'){const k=m.k;
     if(LIM[k]){S[k]=clamp(+m.v,LIM[k][0],LIM[k][1])}
@@ -350,13 +397,14 @@ function handleCmd(m){
   else if(m.c==='calib')startCalib();
   else if(m.c==='tcal')startTongueCal();
   else if(m.c==='home'){S.ax=DEF.ax;S.ay=DEF.ay;save()}
+  else if(m.c==='outfit'&&OUTFITS[m.v]){Object.assign(S,OUTFITS[m.v]);save();syncAll()}
   pubState();
 }
 let fpsN=0,fpsV=0,fpsAt=0,stateAt=0,curSt='';
 function pubState(){if(!RM.cl?.connected)return;
   const st={v:VERSION,t:Date.now(),fps:fpsV,calc:delegate,faces:nFaces,safe,calib:!!NEU,calibrating:!!calib,near:+(dnS||0).toFixed(3),st:curSt,
     override,tongue:forceTongue,tcal:!!TON,tongueSeen:!!lastTongue,bright:Math.round(bright),cam:!!frameCv.width,
-    s:Object.fromEntries(['bg','hue','mode','hat','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
+    s:Object.fromEntries(['bg','hue','mode','hat','top','neck','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
   try{RM.cl.publish(rmTopic()+'/state',JSON.stringify(st),{retain:false})}catch(e){}}
 function tickRemote(t){fpsN++;if(t>fpsAt){fpsV=fpsN;fpsN=0;fpsAt=t+1000}if(S.remote&&t>stateAt){stateAt=t+1000;pubState()}}
 addEventListener('load',()=>{rmUI();if(S.remote)rmConnect()});
@@ -605,7 +653,8 @@ function drawGhost(t){
   // tělo se září
   ctx.shadowColor='rgba(184,240,74,.55)';ctx.shadowBlur=10*R;
   ctx.drawImage(edgy?IMG.bodyE:IMG.body,-60,0,520,560);
-  const hatImg=IMG.hats[S.hat];if(hatImg){ctx.shadowBlur=0;ctx.drawImage(hatImg,-60,0,520,560)}
+  ctx.shadowBlur=0;
+  for(const im of [IMG.tops[S.top],IMG.necks[S.neck],IMG.hats[S.hat]])if(im)ctx.drawImage(im,-60,0,520,560);
   ctx.shadowBlur=0;
   // tvář: natočení hlavy posouvá oči a pusu (paralaxa), vše podle parametrů
   const Gf=G.translate(PR.yaw*10+hy*10,PR.pitch*6+hp*8);
@@ -632,6 +681,13 @@ function drawGhost(t){
     // bez jistého sledování: Kondomkovy kreslené oči
     for(const e of [SVG_L,SVG_R]){ctx.fillStyle='#2c5410';ctx.beginPath();ctx.ellipse(e.x,e.y,10,13,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x+3,e.y-5,3.5,0,7);ctx.fill()}
   }
+  // červený nos a sluneční brýle (brýle schovají i skutečné oči)
+  if(S.nose){const ng=ctx.createRadialGradient(200,184,2,204,190,12);ng.addColorStop(0,'#ff8a8a');ng.addColorStop(.4,'#e0101e');ng.addColorStop(1,'#900');
+    ctx.shadowColor='rgba(255,40,40,.7)';ctx.shadowBlur=12*R;ctx.fillStyle=ng;ctx.beginPath();ctx.arc(204,190,11,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(200,186,3,0,7);ctx.fill()}
+  if(S.glasses){ctx.fillStyle='#111';ctx.strokeStyle='#000';ctx.lineWidth=4;
+    for(const e of [SVG_L,SVG_R]){ctx.beginPath();ctx.roundRect(e.x-28,e.y-18,56,36,12);ctx.fill();ctx.stroke()}
+    ctx.beginPath();ctx.moveTo(SVG_L.x+28,166);ctx.quadraticCurveTo(202,158,SVG_R.x-28,168);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;for(const e of [SVG_L,SVG_R]){ctx.beginPath();ctx.moveTo(e.x-18,e.y-8);ctx.lineTo(e.x-6,e.y-14);ctx.stroke()}}
   // obočí: vnitřní a vnější konec zvlášť (zamračení, údiv, zvednuté obočí)
   ctx.strokeStyle='#2c5410';ctx.lineWidth=6;ctx.lineCap='round';
   for(const [ex,ey,bi,bo,dir] of [[170,140,PR.bLi,PR.bLo,-1],[234,142,PR.bRi,PR.bRo,1]]){

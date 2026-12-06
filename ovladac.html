@@ -86,11 +86,37 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" id="tcal">Naučit jazyk</button>
 </div>
 
-<h2>Oblečení</h2>
+<h2>Hotové outfity</h2>
 <div class="grid g3">
+  <button class="t" data-o="zaklad">Základ</button>
+  <button class="t" data-o="vanoce">Vánoce</button>
+  <button class="t" data-o="sob">Sob Rudolf</button>
+  <button class="t" data-o="streamer">Streamer</button>
+  <button class="t" data-o="kral">Král</button>
+  <button class="t" data-o="frajer">Frajer</button>
+</div>
+
+<h2>Na hlavě</h2>
+<div class="grid">
   <button class="t" data-k="hat" data-v="ksilt">Kšiltovka</button>
+  <button class="t" data-k="hat" data-v="kapuce">Kapuce</button>
   <button class="t" data-k="hat" data-v="santa">Vánoční čepice</button>
-  <button class="t" data-k="hat" data-v="nic">Bez čepice</button>
+  <button class="t" data-k="hat" data-v="parohy">Sobí parohy</button>
+  <button class="t" data-k="hat" data-v="kulich">Kulich</button>
+  <button class="t" data-k="hat" data-v="sluchatka">Sluchátka</button>
+  <button class="t" data-k="hat" data-v="koruna">Koruna</button>
+  <button class="t" data-k="hat" data-v="nic">Bez ničeho</button>
+</div>
+
+<h2>Oblečení a doplňky</h2>
+<div class="grid">
+  <button class="t" data-k="top" data-v="mikina">Mikina</button>
+  <button class="t" data-k="top" data-v="svetr">Vánoční svetr</button>
+  <button class="t" data-k="neck" data-v="sala">Šála</button>
+  <button class="t" data-k="neck" data-v="motylek">Motýlek</button>
+  <button class="t" data-k="neck" data-v="nic">Nic na krku</button>
+  <button class="t" data-b="nose">Červený nos</button>
+  <button class="t" data-b="glasses">Sluneční brýle</button>
 </div>
 
 <h2>Přepínače</h2>
@@ -181,6 +207,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   else if(b.dataset.k)send({c:'set',k:b.dataset.k,v:b.dataset.v});
   else if(b.dataset.b)send({c:'set',k:b.dataset.b,v:!(S&&S[b.dataset.b])});
   else if(b.dataset.adj&&S){const a=ADJ.find(x=>x[0]===b.dataset.adj);send({c:'set',k:a[0],v:Math.min(a[4],Math.max(a[3],+(S[a[0]]+a[2]*+b.dataset.d).toFixed(3)))})}
+  else if(b.dataset.o)send({c:'outfit',v:b.dataset.o});
   else if(b.id==='calib')send({c:'calib'});
   else if(b.id==='tcal')send({c:'tcal'});
   else if(b.id==='home')send({c:'home'});
