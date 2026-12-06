@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f0a">
+<title>Ovladač Kondomka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Ovladač Kondomka: Stream Deck z tlačítek, která svítí, když je věc zapnutá */
+:root{--bg:#0b0f0a;--tile:#161c13;--edge:#26301f;--lime:#b8f04a;--yellow:#ffd21f;--red:#ff5a5a;--ink:#f3f7ec;--dim:#a7b39c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+h1{font:700 24px/1.1 Grandstander,system-ui;margin:0;color:var(--lime)}
+h2{font-size:13px;font-weight:800;color:var(--yellow);margin:18px 2px 8px;letter-spacing:.02em}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.t{min-height:68px;padding:6px 4px;border-radius:14px;border:2px solid var(--edge);background:var(--tile);font-weight:800;font-size:13px;line-height:1.15;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;touch-action:manipulation;transition:transform .08s}
+.t:active{transform:scale(.95)}
+.t[aria-pressed=true]{border-color:var(--lime);background:#24331a;box-shadow:0 0 14px rgba(184,240,74,.35)}
+.t.sw{min-height:52px}
+.t.danger[aria-pressed=false]{border-color:var(--red);background:#3a1414;color:#ffd0d0}
+.wide{grid-column:span 2}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:16px;background:var(--tile);font-weight:800;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red)}
+.dot.on{background:var(--lime);box-shadow:0 0 8px var(--lime)}
+#pair{margin-top:12px;display:none;gap:8px}
+#pair input{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--edge);background:var(--tile);color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
+#pair button{min-height:48px;padding:0 16px;border-radius:12px;border:0;background:var(--lime);color:#13210a;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.st{padding:8px;border-radius:12px;background:var(--tile);font-size:12px;color:var(--dim)}
+.st b{display:block;font-size:15px;color:var(--ink)}
+.st.bad b{color:var(--red)}.st.ok b{color:var(--lime)}
+</style>
+<div class="top">
+  <h1>Ovladač Kondomka</h1>
+  <div class="pill"><span class="dot" id="dot"></span><span id="conn">Připojuji…</span></div>
+</div>
+<form id="pair" onsubmit="return false"><input id="code" placeholder="Kód z nastavení Duch kamery" autocomplete="off" aria-label="Kód z nastavení Duch kamery"><button id="pairBtn">Připojit</button></form>
+<div class="stats" aria-live="polite">
+  <div class="st" id="sFace">Obličej<b>–</b></div>
+  <div class="st" id="sEyes">Skutečné oči<b>–</b></div>
+  <div class="st" id="sCalib">Kalibrace<b>–</b></div>
+  <div class="st" id="sNear">Blízkost<b>–</b></div>
+  <div class="st" id="sPlace">Kondomek je<b>–</b></div>
+  <div class="st" id="sFps">Snímky/s<b>–</b></div>
+</div>
+
+<h2>Výrazy (drží, dokud je nevypneš)</h2>
+<div class="grid" id="expr">
+  <button class="t" data-e="">Můj obličej</button>
+  <button class="t" data-e="usmev">Úsměv</button>
+  <button class="t" data-e="smich">Smích</button>
+  <button class="t" data-e="zamraceny">Zamračený</button>
+  <button class="t" data-e="smutny">Smutný</button>
+  <button class="t" data-e="udiv">Údiv</button>
+  <button class="t" data-e="podezrely">Podezřelý</button>
+  <button class="t" data-e="samolibi">Samolibý</button>
+  <button class="t" data-e="pusa">Pusinka</button>
+  <button class="t" data-e="tvare">Nafouklé tváře</button>
+  <button class="t" data-e="znechuceny">Znechucený</button>
+  <button class="t" id="tongue">Jazyk</button>
+</div>
+
+<h2>Kde je Kondomek</h2>
+<div class="grid" id="mode">
+  <button class="t" data-k="mode" data-v="auto">Podle vzdálenosti</button>
+  <button class="t" data-k="mode" data-v="stul">U stolu</button>
+  <button class="t" data-k="mode" data-v="pokoj">Poletuje po pokoji</button>
+  <button class="t" data-k="mode" data-v="volne">Stojí, kam ho dám</button>
+  <button class="t" data-k="mode" data-v="hlava">Sleduje hlavu</button>
+  <button class="t" id="home">Vrátit na místo</button>
+  <button class="t wide" id="calib">Zkalibrovat obličej</button>
+</div>
+
+<h2>Přepínače</h2>
+<div class="grid">
+  <button class="t danger wide" data-b="realEyes">Skutečné oči</button>
+  <button class="t" data-b="voice">Pusa podle hlasu</button>
+  <button class="t" data-b="wave">Mává</button>
+  <button class="t" data-b="edgy">Drzý režim</button>
+  <button class="t" data-b="breathe">Neon dýchá</button>
+  <button class="t" data-b="squirrel">Veverka žije</button>
+</div>
+
+<h2>Neony a pozadí</h2>
+<div class="grid" id="hue">
+  <button class="t sw" data-k="hue" data-v="0" aria-label="Zelené neony"><i style="width:24px;height:24px;border-radius:50%;background:#b8f04a"></i></button>
+  <button class="t sw" data-k="hue" data-v="215" aria-label="Růžové neony"><i style="width:24px;height:24px;border-radius:50%;background:#ff5fc8"></i></button>
+  <button class="t sw" data-k="hue" data-v="105" aria-label="Modré neony"><i style="width:24px;height:24px;border-radius:50%;background:#4fb8ff"></i></button>
+  <button class="t sw" data-k="hue" data-v="165" aria-label="Fialové neony"><i style="width:24px;height:24px;border-radius:50%;background:#b56bff"></i></button>
+  <button class="t sw" data-k="hue" data-v="275" aria-label="Červené neony"><i style="width:24px;height:24px;border-radius:50%;background:#ff4b4b"></i></button>
+  <button class="t sw" data-k="hue" data-v="315" aria-label="Žluté neony"><i style="width:24px;height:24px;border-radius:50%;background:#ffd21f"></i></button>
+  <button class="t sw" data-k="hue" data-v="duha">Duha</button>
+  <button class="t sw" data-k="bg" data-v="loznice">Ložnice</button>
+  <button class="t sw" data-k="bg" data-v="cerna">Černé</button>
+  <button class="t sw" data-k="bg" data-v="zelena">Zelené plátno</button>
+</div>
+
+<style>
+.adj{display:grid;grid-template-columns:minmax(0,1fr) 64px 56px 64px;gap:8px;align-items:center;margin-bottom:8px}
+.adj span{font-weight:800}
+.adj output{text-align:center;font-weight:800;color:var(--lime);font-variant-numeric:tabular-nums}
+.adj .t{min-height:52px;font-size:22px}
+pre{margin:0;padding:10px;border-radius:12px;background:var(--tile);color:var(--dim);font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#errs{color:#ffc0c0}
+</style>
+<h2>Úpravy</h2>
+<div id="adjs"></div>
+
+<h2>Diagnostika</h2>
+<pre id="diag">Čekám na stav z Duch kamery…</pre>
+<h2>Chyby</h2>
+<pre id="errs">Žádné chyby.</pre>
+
+<script src="mqtt.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const ADJ=[['size','Velikost',.1,.5,1.8],['mouth','Citlivost pusy',.1,.5,2.5],['expr','Síla výrazů',.1,.5,2.5],['near','Ke stolu od blízkosti',.01,.08,.4],['eye','Velikost očí',.05,.7,1.3],['glow','Jas neonů',.1,0,1.5]];
+let code=decodeURIComponent(location.hash.slice(1)).trim(),clients=[],S=null,lastT=0,stateAt=0;
+$('#adjs').innerHTML=ADJ.map(([k,l])=>`<div class="adj"><span>${l}</span><button class="t" data-adj="${k}" data-d="-1" aria-label="${l} méně">−</button><output id="o-${k}">–</output><button class="t" data-adj="${k}" data-d="1" aria-label="${l} více">+</button></div>`).join('');
+
+function connect(){
+  clients.forEach(c=>{try{c.end(true)}catch(e){}});clients=[];
+  if(!code){$('#pair').style.display='flex';$('#conn').textContent='Zadej kód';return}
+  $('#pair').style.display='none';
+  // připojí se k oběma serverům, Duch kamera používá jeden z nich
+  clients=BROKERS.map(u=>{const c=mqtt.connect(u,{clientId:'ovl-'+Math.random().toString(16).slice(2,10),reconnectPeriod:4000,connectTimeout:8000});
+    c.on('connect',()=>{c.subscribe(`stistkar-duchcam/${code}/state`);send({c:'ping'})});
+    c.on('message',(tp,msg)=>{try{const st=JSON.parse(msg.toString());if(st.t>=lastT){lastT=st.t;stateAt=Date.now();render(st)}}catch(e){}});
+    return c});
+}
+function send(m){const p=JSON.stringify(m);clients.forEach(c=>{if(c.connected)c.publish(`stistkar-duchcam/${code}/cmd`,p)})}
+
+function stat(id,val,good){const el=$(id);el.querySelector('b').textContent=val;el.className='st'+(good===true?' ok':good===false?' bad':'')}
+function render(st){
+  S=st.s;
+  stat('#sFace',st.cam?(st.faces?'vidím':'nevidím'):'kamera stojí',st.cam&&st.faces>0);
+  stat('#sEyes',!S.realEyes?'vypnuté':st.safe?'ukazuju':'schované',S.realEyes?st.safe:null);
+  stat('#sCalib',st.calibrating?'probíhá':st.calib?'hotová':'chybí',st.calib&&!st.calibrating);
+  stat('#sNear',`${Math.round(st.near*100)} / ${Math.round(S.near*100)}`,null);
+  stat('#sPlace',{stul:'u stolu',pokoj:'v pokoji',volne:'na místě',hlava:'u hlavy'}[st.st]||'–',null);
+  stat('#sFps',st.fps,st.fps>=20);
+  document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',String((st.override||'')===b.dataset.e)));
+  $('#tongue').setAttribute('aria-pressed',String(!!st.tongue));
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(String(S[b.dataset.k])===b.dataset.v)));
+  document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.b])));
+  ADJ.forEach(([k])=>{const v=S[k];$('#o-'+k).textContent=k==='near'?Math.round(v*100):(+v).toFixed(2).replace(/\.?0+$/,'')});
+  $('#diag').textContent=`Verze ${st.v} · výpočet ${st.calc} · obličejů ${st.faces} · jas obrazu ${st.bright}\njazyk viděn: ${st.tongueSeen?'ano':'ne'} · trvalý výraz: ${st.override||'žádný'}`;
+  $('#errs').textContent=st.errs?.length?st.errs.join('\n'):'Žádné chyby.';
+}
+// stav spojení: online, když přišel stav v posledních 3 s
+setInterval(()=>{const on=Date.now()-stateAt<3000;$('#dot').classList.toggle('on',on);
+  $('#conn').textContent=!code?'Zadej kód':on?'Spojeno':clients.some(c=>c.connected)?'Čekám na Duch kameru…':'Připojuji…'},500);
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!code)return;
+  if(b.dataset.e!==undefined)send({c:'expr',v:b.dataset.e||null});
+  else if(b.id==='tongue')send({c:'tongue',v:b.getAttribute('aria-pressed')!=='true'});
+  else if(b.dataset.k)send({c:'set',k:b.dataset.k,v:b.dataset.v});
+  else if(b.dataset.b)send({c:'set',k:b.dataset.b,v:!(S&&S[b.dataset.b])});
+  else if(b.dataset.adj&&S){const a=ADJ.find(x=>x[0]===b.dataset.adj);send({c:'set',k:a[0],v:Math.min(a[4],Math.max(a[3],+(S[a[0]]+a[2]*+b.dataset.d).toFixed(3)))})}
+  else if(b.id==='calib')send({c:'calib'});
+  else if(b.id==='home')send({c:'home'});
+  if(navigator.vibrate)navigator.vibrate(15);
+});
+$('#pairBtn').addEventListener('click',()=>{code=$('#code').value.trim().toLowerCase();if(code){location.hash=code;connect()}});
+addEventListener('hashchange',()=>{code=decodeURIComponent(location.hash.slice(1)).trim();connect()});
+if(window.mqtt)connect();else $('#conn').textContent='Knihovna se nenačetla';
+}
+</script>
+</body>
+</html>
