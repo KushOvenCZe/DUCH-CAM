@@ -67,7 +67,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
 
   <h3>Scéna</h3>
   <div class="row"><span>Pozadí</span><div class="seg" id="bg">
-    <button data-v="loznice">Ložnice</button><button data-v="kamera">Ztmavená kamera</button><button data-v="cerna">Černé</button><button data-v="zelena">Zelené plátno</button></div></div>
+    <button data-v="loznice">Ložnice</button><button data-v="cerna">Černé</button><button data-v="zelena">Zelené plátno</button></div></div>
   <div class="row"><span>Barva neonů</span><div class="seg" id="hue">
     <button class="sw" data-v="0" aria-label="Zelená"><i style="background:#b8f04a"></i></button>
     <button class="sw" data-v="215" aria-label="Růžová"><i style="background:#ff5fc8"></i></button>
@@ -87,10 +87,10 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
     <span>Ke stolu si sedne od blízkosti <b id="nearVal"></b> · teď jsi na <b id="nearNow">–</b></span>
     <input type="range" id="near" min="0.08" max="0.4" step="0.01" aria-label="Od jaké blízkosti si sedne ke stolu"></div>
   <div class="row"><span>Velikost</span><input type="range" id="size" min="0.5" max="1.8" step="0.05"></div>
-  <div class="row"><span>Velikost očí</span><input type="range" id="eye" min="0.7" max="1.5" step="0.05"></div>
+  <div class="row"><span>Velikost očí</span><input type="range" id="eye" min="0.7" max="1.3" step="0.05"></div>
   <div class="row"><span>Citlivost pusy (víc = otevírá se i při tichém mluvení)</span><input type="range" id="mouth" min="0.8" max="3" step="0.1"></div>
   <div class="row"><span>Chování</span><div class="seg" id="beh">
-    <button data-k="voice">Pusa podle hlasu</button><button data-k="wave">Mává</button><button data-k="edgy">Drzý režim</button></div></div>
+    <button data-k="realEyes">Skutečné oči</button><button data-k="voice">Pusa podle hlasu</button><button data-k="wave">Mává</button><button data-k="edgy">Drzý režim</button></div></div>
 
   <div class="acts"><button id="reset">Vrátit na místo</button><button id="fs">Celá obrazovka</button><button class="go" id="close">Hotovo</button></div>
 </div>
@@ -104,9 +104,10 @@ const [eyeCv,eyeCtx]=mk(),[maskCv,maskCtx]=mk();
 const video=document.createElement('video');video.playsInline=true;video.muted=true;
 
 /* ---------- nastavení ---------- */
-const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',near:.2,mouth:2.2,voice:true,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',realEyes:true,near:.2,mouth:2.2,voice:true,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem('duch4')||'{}')}}catch(e){}
+if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';S.eye=Math.min(S.eye,1.3);
 const save=()=>{try{localStorage.setItem('duch4',JSON.stringify(S))}catch(e){}};
 const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[key]))));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;sync();save();if(key==='hue')sceneDirty=true});sync()};
@@ -236,7 +237,6 @@ function drawScene(t){
   ctx.setTransform(1,0,0,1,0,0);
   if(S.bg==='zelena'){ctx.fillStyle='#00b140';ctx.fillRect(0,0,W,H);return}
   if(S.bg==='cerna'){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);return}
-  if(S.bg==='kamera'){ctx.setTransform(VM);ctx.drawImage(video,0,0);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(6,10,5,.62)';ctx.fillRect(0,0,W,H);return}
   if(!SQ){ctx.fillStyle='#0b0f0a';ctx.fillRect(0,0,W,H);return}
   const rainbow=S.hue==='duha',hue=rainbow?(t*.03)%360:+S.hue;
   if(!rainbow&&sceneDirty){buildScene(hue);sceneDirty=false}
@@ -301,7 +301,7 @@ $('#go').addEventListener('click',async()=>{
     const V='0.10.14';
     const {FaceLandmarker,FilesetResolver}=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/vision_bundle.mjs`);
     const files=await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${V}/wasm`);
-    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:1});
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',outputFaceBlendshapes:true,numFaces:2});
     try{lm=await FaceLandmarker.createFromOptions(files,opts('GPU'))}catch(e){lm=await FaceLandmarker.createFromOptions(files,opts('CPU'))}
   }catch(e){msg('Model obličeje se nenačetl. Zkontroluj připojení k internetu a zkus to znovu.',true);$('#go').disabled=false;return}
   $('#start').remove();
@@ -324,7 +324,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const avg=pts=>({x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length});
 const lerp=(a,b,k)=>a+(b-a)*k;
 const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
-let sm=null,face=null,cur=null,seen=0,lastT=-1,mouthO=0,restR=-1,motion=0,rollP=0,talkUntil=0,shp={round:0,wide:0,smile:0},an=null,abuf=null,floorA=-1,visO=0;
+let safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,mouthO=0,restR=-1,motion=0,rollP=0,talkUntil=0,shp={round:0,wide:0,smile:0},an=null,abuf=null,floorA=-1,visO=0;
 
 function loop(t){
   requestAnimationFrame(loop);
@@ -333,10 +333,16 @@ function loop(t){
   fs=Math.max(W/vw,H/vh);fox=(W-vw*fs)/2;foy=(H-vh*fs)/2;
   VM=new DOMMatrix([-fs,0,0,fs,W-fox,foy]);
   if(video.currentTime!==lastT){lastT=video.currentTime;
-    const r=lm.detectForVideo(video,performance.now());
+    const r=lm.detectForVideo(video,performance.now());detAt=t;
     face=r.faceLandmarks?.[0]||null;
+    safe=false;
     if(face){seen=t;
       const L=avg(EYES[0].map(i=>P(face[i]))),Rr=avg(EYES[1].map(i=>P(face[i])));
+      // pojistky: oči ukáže jen při jistém sledování
+      const fl=P(face[234]),fr=P(face[454]),nose=P(face[1]),yaw=(nose.x-fl.x)/((fr.x-fl.x)||1);
+      const nd=dist(L,Rr),jump=cur?dist({x:(L.x+Rr.x)/2,y:(L.y+Rr.y)/2},cur.mid)/(cur.d||1):0;
+      const ok=(r.faceLandmarks.length===1)&&yaw>.3&&yaw<.7&&nd/dist(fl,fr)>.3&&jump<.35&&(!cur||Math.abs(nd/cur.d-1)<.25);
+      okRun=ok?okRun+1:0;safe=okRun>=3;
       cur={mid:{x:(L.x+Rr.x)/2,y:(L.y+Rr.y)/2},d:dist(L,Rr),a:Math.atan2(Rr.y-L.y,Rr.x-L.x)};
       const mw=dist(P(face[78]),P(face[308])),op=dist(P(face[13]),P(face[14]));
       // pusa: model (jawOpen) + vzdálenost rtů proti klidové poloze, která se sama kalibruje
@@ -388,7 +394,7 @@ function drawGhost(t){
   const es=S.eye;
   ctx.fillStyle='#1e3a08';
   for(const e of [SVG_L,SVG_R]){ctx.beginPath();ctx.ellipse(e.x,e.y,22*es,17*es,0,0,7);ctx.fill()}
-  if(face&&cur){
+  if(S.realEyes&&safe&&face&&cur&&t-detAt<150){
     // skutečné oči
     const Sm=simil(cur.mid.x,cur.mid.y,cur.a-SVG_A,cur.d/SVG_DIST,SVG_MID.x,SVG_MID.y);
     maskCtx.setTransform(1,0,0,1,0,0);maskCtx.clearRect(0,0,W,H);maskCtx.setTransform(G);
