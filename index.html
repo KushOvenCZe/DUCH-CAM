@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 24</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 25</p>
   </div>
 </div>
 
@@ -115,7 +115,9 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
     <div class="seg" id="fmt"><button data-k="f916">Formát 9:16</button></div>
     <span style="margin-top:8px">Příkaz pro scrcpy na notebooku (ScreenCam pak nastav na oblast 0, 0, 405 × 720):</span>
     <pre id="cropCmd" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#161c13;padding:8px;border-radius:10px;font-size:12px;user-select:text;-webkit-user-select:text"></pre>
-    <div class="acts" style="margin:6px 0 0"><button id="cropCopy">Zkopírovat příkaz</button></div></div>
+    <div class="acts" style="margin:6px 0 0"><button id="cropUp">Ořez výš</button><button id="cropDown">Ořez níž</button><button id="cropCopy">Zkopírovat příkaz</button></div>
+    <div class="seg" style="margin-top:8px" id="marksT"><button data-k="marks">Značky rohů pro zarovnání</button></div>
+    <span style="margin-top:6px">Se značkami uvidíš v okně scrcpy, jestli sedí všechny 4 rohy. Když ne, posuň ořez a příkaz zkopíruj znovu.</span></div>
   <h3>Výpočet</h3>
   <div class="row"><span>Rozpoznání obličeje běží na (po změně stránku obnov)</span><div class="seg" id="calc"><button data-v="cpu">Procesoru (spolehlivé)</button><button data-v="gpu">Grafice (rychlejší, ne na všech telefonech)</button></div></div>
   <div class="acts"><button id="reset">Vrátit na místo</button><button id="fs">Celá obrazovka</button><button class="go" id="close">Hotovo</button></div>
@@ -133,7 +135,7 @@ const video=document.createElement('video');video.playsInline=true;video.muted=t
 video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(video);
 
 /* ---------- nastavení ---------- */
-const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',f916:true,thin:.82,lips:'rty',hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false,calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',f916:true,cropAdj:0,marks:false,thin:.82,lips:'rty',hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false,calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem('duch6')||'{}')}}catch(e){}
 if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';S.eye=Math.min(S.eye,1.3);
@@ -144,7 +146,8 @@ const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button')
 const tog=id=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.k])));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=!S[b.dataset.k];sync();save();if(b.dataset.k==='remote')rmToggle()});sync();SYNCS.push(sync)};
 seg('#bg','bg');seg('#calc','calc');seg('#hue','hue');seg('#mode','mode');seg('#hat','hat');seg('#lips','lips');seg('#top','top');seg('#neck','neck');tog('#acc');
-$('#outfit').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Object.assign(S,OUTFITS[b.dataset.o]);save();syncAll()}});tog('#anim');tog('#beh');tog('#remote');tog('#fmt');
+$('#outfit').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Object.assign(S,OUTFITS[b.dataset.o]);save();syncAll()}});tog('#anim');tog('#beh');tog('#remote');tog('#fmt');tog('#marksT');
+$('#cropUp').addEventListener('click',()=>{S.cropAdj=(S.cropAdj||0)-10;save();cropUI()});$('#cropDown').addEventListener('click',()=>{S.cropAdj=(S.cropAdj||0)+10;save();cropUI()});
 $('#fmt').addEventListener('click',()=>{resize();sceneDirty=true});
 $('#cropCopy').addEventListener('click',()=>{navigator.clipboard?.writeText($('#cropCmd').textContent).then(()=>{$('#cropCopy').textContent='Příkaz zkopírován'},()=>{})});
 const RANGES=['glow','size','eye','near','mouth','expr','thin'];
@@ -154,7 +157,7 @@ const panel=$('#panel');
 const nearUI=()=>{$('#nearVal').textContent=Math.round(S.near*100)};nearUI();$('#near').addEventListener('input',nearUI);
 $('#close').addEventListener('click',()=>panel.classList.remove('open'));
 $('#reset').addEventListener('click',()=>{S.ax=DEF.ax;S.ay=DEF.ay;S.size=DEF.size;$('#size').value=S.size;save()});
-$('#fs').addEventListener('click',()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>{})});
+$('#fs').addEventListener('click',()=>{setTimeout(resize,400);const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>{})});
 
 /* klepnutí = nastavení, tažení = posun Kondomka */
 let drag=null;
@@ -172,9 +175,14 @@ const resize=()=>{R=Math.min(devicePixelRatio||1,2);let w=innerWidth,h=innerHeig
   cv.style.width=w+'px';cv.style.height=h+'px';cv.style.left=(innerWidth-w)/2+'px';cv.style.top=(innerHeight-h)/2+'px';
   W=Math.round(w*R);H=Math.round(h*R);
   for(const c of [cv,eyeCv,maskCv]){c.width=W;c.height=H}cropUI()};
-function cropUI(){const el=document.getElementById('cropCmd');if(!el)return;const d=devicePixelRatio||1,dw=Math.round(screen.width*d),dh=Math.round(screen.height*d);
-  const cw=dw,ch=Math.round(dw*16/9),y=Math.max(0,Math.round((dh-ch)/2));
-  el.textContent=S.f916?`scrcpy --crop=${cw}:${ch}:0:${y} --window-width=405 --window-height=720 --window-x=0 --window-y=0 --window-borderless --always-on-top --turn-screen-off --stay-awake --no-audio --max-fps=30`:'Zapni Formát 9:16, ukážu příkaz.'}
+// ořez pro scrcpy se počítá z opravdové polohy scény na displeji (funguje jen na celé obrazovce)
+function cropUI(){const el=document.getElementById('cropCmd');if(!el)return;
+  if(!S.f916){el.textContent='Zapni Formát 9:16, ukážu příkaz.';return}
+  const d=devicePixelRatio||1,r=cv.getBoundingClientRect(),ev=v=>Math.max(0,Math.round(v/2)*2);
+  const x=ev(r.left*d),y=ev(r.top*d+(S.cropAdj||0)),cw=ev(r.width*d),ch=ev(r.height*d);
+  const fs2=!!document.fullscreenElement;
+  el.textContent=(fs2?'':'POZOR: nejdřív zapni Celou obrazovku, jinak příkaz nesedí.\n')+`scrcpy --crop=${cw}:${ch}:${x}:${y} --window-width=405 --window-height=720 --window-x=0 --window-y=0 --window-borderless --always-on-top --turn-screen-off --stay-awake --no-audio --max-fps=30`+`\n(displej ${Math.round(screen.width*d)}×${Math.round(screen.height*d)}, scéna od ${Math.round(r.top*d)} px, posun ${S.cropAdj||0})`}
+document.addEventListener('fullscreenchange',()=>setTimeout(resize,300));
 addEventListener('resize',resize);resize();
 
 /* ---------- Kondomek (z projektu Kondomek, oči a pusa kreslené zvlášť) ---------- */
@@ -377,7 +385,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=24;
+const VERSION=25;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -402,7 +410,7 @@ $('#rmCopy').addEventListener('click',()=>{navigator.clipboard?.writeText(rmLink
 $('#rmNew').addEventListener('click',()=>{RM.code=newCode();if(S.remote)rmConnect();rmUI()});
 const LIM={thin:[.65,1],size:[.5,1.8],mouth:[.5,2.5],expr:[.5,2.5],eye:[.7,1.3],glow:[0,1.5],near:[.08,.4]};
 const ENUM={bg:['loznice','cerna','zelena'],hue:['0','215','105','165','275','315','duha'],mode:['auto','stul','pokoj','volne','hlava'],lips:['rty','kreslena'],hat:Object.keys(HATS),top:Object.keys(TOPS),neck:Object.keys(NECKS)};
-const BOOL=['f916','realEyes','voice','wave','edgy','breathe','squirrel','nose','glasses'];
+const BOOL=['marks','f916','realEyes','voice','wave','edgy','breathe','squirrel','nose','glasses'];
 function handleCmd(m){
   if(m.c==='set'){const k=m.k;
     if(LIM[k]){S[k]=clamp(+m.v,LIM[k][0],LIM[k][1])}
@@ -662,6 +670,8 @@ function loop(t){
   if(deskA>.01){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(0,0,0,${.28*deskA})`;ctx.fillRect(0,0,W,H)}
   $('#lost').style.display=!demo&&t-seen>1500?'block':'none';
   drawGhost(t);diag(t);tickRemote(t);
+  if(S.marks){ctx.setTransform(1,0,0,1,0,0);ctx.strokeStyle='#ff2bd6';ctx.lineWidth=Math.max(4,W*.012);const L3=W*.12,m3=ctx.lineWidth/2;
+    for(const [x,y,dx,dy] of [[m3,m3,1,1],[W-m3,m3,-1,1],[m3,H-m3,1,-1],[W-m3,H-m3,-1,-1]]){ctx.beginPath();ctx.moveTo(x+dx*L3,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*L3);ctx.stroke()}}
 }
 
 function drawGhost(t){
