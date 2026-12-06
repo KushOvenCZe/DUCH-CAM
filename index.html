@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 18</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 19</p>
   </div>
 </div>
 
@@ -84,6 +84,8 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
     <button data-k="breathe">Neon dýchá</button><button data-k="squirrel">Veverka žije</button></div></div>
 
   <h3>Kondomek</h3>
+  <div class="row"><span>Na hlavě</span><div class="seg" id="hat">
+    <button data-v="ksilt">Kšiltovka</button><button data-v="santa">Vánoční čepice</button><button data-v="nic">Nic</button></div></div>
   <div class="row"><span>Pozice</span><div class="seg" id="mode">
     <button data-v="auto">Podle vzdálenosti</button><button data-v="stul">U stolu</button><button data-v="pokoj">Poletuje po pokoji</button><button data-v="volne">Stojí, kam ho dám</button><button data-v="hlava">Sleduje hlavu</button></div></div>
   <div class="row" id="nearRow"><span>Podle vzdálenosti: blízko u telefonu sedí za stolem, dál od telefonu poletuje po pokoji.</span>
@@ -119,7 +121,7 @@ const video=document.createElement('video');video.playsInline=true;video.muted=t
 video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(video);
 
 /* ---------- nastavení ---------- */
-const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',hat:'ksilt',calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,voice:false,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem('duch6')||'{}')}}catch(e){}
 if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';S.eye=Math.min(S.eye,1.3);
@@ -129,7 +131,7 @@ const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button')
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;sync();save();if(key==='hue')sceneDirty=true});sync();SYNCS.push(sync)};
 const tog=id=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.k])));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=!S[b.dataset.k];sync();save();if(b.dataset.k==='remote')rmToggle()});sync();SYNCS.push(sync)};
-seg('#bg','bg');seg('#calc','calc');seg('#hue','hue');seg('#mode','mode');tog('#anim');tog('#beh');tog('#remote');
+seg('#bg','bg');seg('#calc','calc');seg('#hue','hue');seg('#mode','mode');seg('#hat','hat');tog('#anim');tog('#beh');tog('#remote');
 const RANGES=['glow','size','eye','near','mouth','expr'];
 RANGES.forEach(k=>{const r=$('#'+k);r.value=S[k];r.addEventListener('input',()=>{S[k]=+r.value;save()})});
 const syncAll=()=>{SYNCS.forEach(f=>f());RANGES.forEach(k=>{$('#'+k).value=S[k]});sceneDirty=true};
@@ -168,10 +170,6 @@ const BODY=edgy=>`<ellipse cx="200" cy="250" rx="128" ry="34" fill="url(#hoodie)
 <path d="M200,48 C262,48 296,98 296,168 L296,410 L104,410 L104,168 C104,98 138,48 200,48 Z" fill="url(#slime)" stroke="#e2ff8c" stroke-width="4" opacity=".96"/>
 <path d="M140,120 C150,100 170,92 186,94" stroke="#fbffe0" stroke-width="7" stroke-linecap="round" fill="none" opacity=".7"/>
 <path d="M128,150 C134,160 126,175 138,182 M262,130 C252,146 266,152 258,168" stroke="#f4ffc4" stroke-width="2.5" fill="none" opacity=".45"/>
-<g transform="rotate(-7 200 80)"><path d="M110,112 C110,52 150,24 200,24 C250,24 290,52 290,112 Z" fill="#111" stroke="#2b2b2b" stroke-width="2"/>
-<path d="M200,26 L200,110 M150,36 C140,60 136,86 136,110 M250,36 C260,60 264,86 264,110" stroke="#262626" stroke-width="2" fill="none"/>
-<rect x="96" y="104" width="210" height="16" rx="5" fill="#111" stroke="#ffd21f" stroke-width="2.5"/><circle cx="200" cy="25" r="6" fill="#ffd21f"/>
-<text x="200" y="88" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-weight="900" font-size="40" fill="#ffd21f">K</text></g>
 <path d="M98,262 C140,282 260,282 302,262 L308,398 C308,410 300,414 290,414 L110,414 C100,414 92,410 92,398 Z" fill="url(#hoodie)"/>
 <rect x="94" y="398" width="212" height="18" rx="6" fill="#050505"/>
 <path d="M150,334 L250,334 L262,382 L138,382 Z" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round"/>
@@ -186,7 +184,20 @@ ${edgy?`<g transform="rotate(-18 10 350)"><path d="M-30,344 L36,348 L36,358 L-30
 const HAND=edgy=>edgy?`<circle cx="356" cy="300" r="18" fill="url(#slime)" stroke="#e2ff8c" stroke-width="3"/><rect x="349" y="250" width="14" height="46" rx="7" fill="url(#slime)" stroke="#e2ff8c" stroke-width="3"/><circle cx="342" cy="290" r="6" fill="#c6f45a" stroke="#e2ff8c" stroke-width="2"/><circle cx="371" cy="290" r="6" fill="#c6f45a" stroke="#e2ff8c" stroke-width="2"/>`
  :`<ellipse cx="356" cy="294" rx="18" ry="20" fill="url(#slime)" stroke="#e2ff8c" stroke-width="3"/><rect x="340" y="262" width="9" height="26" rx="4.5" fill="#c6f45a" stroke="#e2ff8c" stroke-width="2"/><rect x="351" y="256" width="9" height="30" rx="4.5" fill="#c6f45a" stroke="#e2ff8c" stroke-width="2"/><rect x="362" y="260" width="9" height="28" rx="4.5" fill="#c6f45a" stroke="#e2ff8c" stroke-width="2"/><rect x="372" y="270" width="8" height="22" rx="4" fill="#c6f45a" stroke="#e2ff8c" stroke-width="2"/>`;
 const svgImg=inner=>{const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 0 520 560" width="1560" height="1680">${DEFS}${inner}</svg>`);return i};
-const IMG={ecto:svgImg(ECTO),body:svgImg(BODY(false)),bodyE:svgImg(BODY(true)),hand:svgImg(HAND(false)),handE:svgImg(HAND(true))};
+const HATS={
+  ksilt:`<g transform="rotate(-7 200 80)"><path d="M110,112 C110,52 150,24 200,24 C250,24 290,52 290,112 Z" fill="#111" stroke="#2b2b2b" stroke-width="2"/>
+<path d="M200,26 L200,110 M150,36 C140,60 136,86 136,110 M250,36 C260,60 264,86 264,110" stroke="#262626" stroke-width="2" fill="none"/>
+<rect x="96" y="104" width="210" height="16" rx="5" fill="#111" stroke="#ffd21f" stroke-width="2.5"/><circle cx="200" cy="25" r="6" fill="#ffd21f"/>
+<text x="200" y="88" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-weight="900" font-size="40" fill="#ffd21f">K</text></g>`,
+  santa:`<g transform="rotate(-6 200 80)">
+<path d="M104,112 C100,52 148,18 204,18 C252,18 288,40 306,72 C320,96 332,120 342,146 C324,134 306,122 292,108 Z" fill="#d61f2c" stroke="#8f1018" stroke-width="3"/>
+<path d="M150,40 C170,30 196,26 220,28 M268,52 C290,70 306,96 318,122" stroke="#ff5a63" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
+<path d="M236,30 C262,44 280,70 290,104" stroke="#a5141f" stroke-width="4" stroke-linecap="round" fill="none" opacity=".6"/>
+<rect x="92" y="94" width="220" height="32" rx="16" fill="#fbfbf6" stroke="#d8d8cf" stroke-width="2"/>
+<path d="M104,104 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0 q8,-6 16,0 q8,6 16,0" stroke="#e6e6dc" stroke-width="3" fill="none"/>
+<circle cx="344" cy="150" r="18" fill="#fbfbf6" stroke="#d8d8cf" stroke-width="2"/><circle cx="338" cy="144" r="6" fill="#fff"/></g>`,
+  nic:''};
+const IMG={ecto:svgImg(ECTO),body:svgImg(BODY(false)),bodyE:svgImg(BODY(true)),hand:svgImg(HAND(false)),handE:svgImg(HAND(true)),hats:Object.fromEntries(Object.entries(HATS).map(([k,v])=>[k,v?svgImg(v):null]))};
 const SVG_L={x:170,y:168},SVG_R={x:234,y:170};
 const SVG_MID={x:202,y:169},SVG_DIST=Math.hypot(64,2),SVG_A=Math.atan2(2,64);
 const simil=(tx,ty,a,s,px,py)=>new DOMMatrix().translateSelf(tx,ty).rotateSelf(a*180/Math.PI).scaleSelf(s,s).translateSelf(-px,-py);
@@ -302,7 +313,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=18;
+const VERSION=19;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -326,7 +337,7 @@ const rmToggle=()=>{if(S.remote)rmConnect();else{rmDisconnect();RM.state='vypnut
 $('#rmCopy').addEventListener('click',()=>{navigator.clipboard?.writeText(rmLink()).then(()=>{$('#rmCopy').textContent='Odkaz zkopírován'},()=>{});});
 $('#rmNew').addEventListener('click',()=>{RM.code=newCode();if(S.remote)rmConnect();rmUI()});
 const LIM={size:[.5,1.8],mouth:[.5,2.5],expr:[.5,2.5],eye:[.7,1.3],glow:[0,1.5],near:[.08,.4]};
-const ENUM={bg:['loznice','cerna','zelena'],hue:['0','215','105','165','275','315','duha'],mode:['auto','stul','pokoj','volne','hlava']};
+const ENUM={bg:['loznice','cerna','zelena'],hue:['0','215','105','165','275','315','duha'],mode:['auto','stul','pokoj','volne','hlava'],hat:['ksilt','santa','nic']};
 const BOOL=['realEyes','voice','wave','edgy','breathe','squirrel'];
 function handleCmd(m){
   if(m.c==='set'){const k=m.k;
@@ -345,7 +356,7 @@ let fpsN=0,fpsV=0,fpsAt=0,stateAt=0,curSt='';
 function pubState(){if(!RM.cl?.connected)return;
   const st={v:VERSION,t:Date.now(),fps:fpsV,calc:delegate,faces:nFaces,safe,calib:!!NEU,calibrating:!!calib,near:+(dnS||0).toFixed(3),st:curSt,
     override,tongue:forceTongue,tcal:!!TON,tongueSeen:!!lastTongue,bright:Math.round(bright),cam:!!frameCv.width,
-    s:Object.fromEntries(['bg','hue','mode','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
+    s:Object.fromEntries(['bg','hue','mode','hat','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
   try{RM.cl.publish(rmTopic()+'/state',JSON.stringify(st),{retain:false})}catch(e){}}
 function tickRemote(t){fpsN++;if(t>fpsAt){fpsV=fpsN;fpsN=0;fpsAt=t+1000}if(S.remote&&t>stateAt){stateAt=t+1000;pubState()}}
 addEventListener('load',()=>{rmUI();if(S.remote)rmConnect()});
@@ -594,6 +605,7 @@ function drawGhost(t){
   // tělo se září
   ctx.shadowColor='rgba(184,240,74,.55)';ctx.shadowBlur=10*R;
   ctx.drawImage(edgy?IMG.bodyE:IMG.body,-60,0,520,560);
+  const hatImg=IMG.hats[S.hat];if(hatImg){ctx.shadowBlur=0;ctx.drawImage(hatImg,-60,0,520,560)}
   ctx.shadowBlur=0;
   // tvář: natočení hlavy posouvá oči a pusu (paralaxa), vše podle parametrů
   const Gf=G.translate(PR.yaw*10+hy*10,PR.pitch*6+hp*8);
