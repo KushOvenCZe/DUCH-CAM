@@ -74,6 +74,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" id="tongue">Jazyk</button>
 </div>
 
+<h2>Easter eggy</h2>
+<div class="grid g3" id="eggs">
+  <button class="t" data-g="pusa">Pusa pro Veverušku</button>
+  <button class="t" data-g="objeti">Obejmutí</button>
+  <button class="t" data-g="tom">Tomík z poličky</button>
+  <button class="t" data-g="snih">Sněžení</button>
+  <button class="t" data-g="disko">Diskotéka</button>
+  <button class="t" data-g="stop">Zastavit scénku</button>
+  <button class="t wide" data-b="eggAuto">Občas samy od sebe</button>
+  <button class="t" data-b="eggGest">Pusa gestem</button>
+</div>
+
 <h2>Kde je Kondomek</h2>
 <div class="grid" id="mode">
   <button class="t" data-k="mode" data-v="auto">Podle vzdálenosti</button>
@@ -200,6 +212,7 @@ function render(st){
   stat('#sFps',st.fps,st.fps>=20);
   document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',String((st.override||'')===b.dataset.e)));
   $('#tongue').setAttribute('aria-pressed',String(!!st.tongue));
+  document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g!=='stop'&&st.egg===b.dataset.g)));
   document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(String(S[b.dataset.k])===b.dataset.v)));
   document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.b])));
   ADJ.forEach(([k])=>{const v=S[k];$('#o-'+k).textContent=k==='near'?Math.round(v*100):(+v).toFixed(2).replace(/\.?0+$/,'')});
@@ -217,6 +230,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   else if(b.dataset.b)send({c:'set',k:b.dataset.b,v:!(S&&S[b.dataset.b])});
   else if(b.dataset.adj&&S){const a=ADJ.find(x=>x[0]===b.dataset.adj);send({c:'set',k:a[0],v:Math.min(a[4],Math.max(a[3],+(S[a[0]]+a[2]*+b.dataset.d).toFixed(3)))})}
   else if(b.dataset.o)send({c:'outfit',v:b.dataset.o});
+  else if(b.dataset.g)send({c:'egg',v:b.dataset.g});
   else if(b.id==='calib')send({c:'calib'});
   else if(b.id==='tcal')send({c:'tcal'});
   else if(b.id==='home')send({c:'home'});
