@@ -11,15 +11,39 @@
 <body>
 <canvas id="c"></canvas>
 <script>
-// Nastavení přes adresu: ?styl=b nebo ?styl=c, volitelně &barvy=neon|obal, &sila=1, &port=8765
+// =================== NASTAVENÍ ===================
+// Tyhle hodnoty můžeš upravit přímo tady na GitHubu (tužka → Commit changes).
+// Stejné volby jdou zadat i do adresy a ta má přednost, např. ?styl=c&pozadi=0.6
+const NASTAVENI = {
+  styl: 'b',              // 'b' = kruh, 'c' = lišta
+  barvy: 'neon',          // 'neon' = růžová a tyrkysová, 'obal' = barvy podle obalu alba
+  sila: 1,                // 1 = jako původní skript, 0.5 = klidnější, 2 = divočejší
+  pozadi: 0.45,           // tmavé pozadí: 0 = žádné, 0.5 = poloprůhledné, 1 = plné
+  barvaPozadi: '#000000', // barva pozadí (hex)
+  zaobleni: 24,           // zaoblení rohů pozadí v pixelech
+  port: 8765,             // port pomocníka v počítači
+};
+// ==================================================
+
 const P = new URLSearchParams(location.search);
-const STYL = (P.get('styl') || 'b').toLowerCase() === 'c' ? 'c' : 'b';
-const PORT = P.get('port') || '8765';
-const BARVY = (P.get('barvy') || 'neon').toLowerCase();
+const opt = (k) => (P.get(k) !== null && P.get(k) !== '' ? P.get(k) : NASTAVENI[k]);
+const num = (k, min, max) => {
+  const v = parseFloat(opt(k));
+  return Math.max(min, Math.min(max, isNaN(v) ? NASTAVENI[k] : v));
+};
+const STYL = String(opt('styl')).toLowerCase() === 'c' ? 'c' : 'b';
+const PORT = String(opt('port'));
+const BARVY = String(opt('barvy')).toLowerCase();
+const SILA = num('sila', 0.2, 4);
+const POZADI = num('pozadi', 0, 1);
+const BARVA_POZADI = (() => {
+  const v = String(opt('barvaPozadi')).replace('#', '');
+  return /^[0-9a-fA-F]{6}$/.test(v) ? '#' + v : '#000000';
+})();
+const ZAOBLENI = num('zaobleni', 0, 80);
 const NEON = ['#ff00a0', '#00ffe6'];
 const BASE = STYL === 'b' ? { w: 520, h: 540 } : { w: 520, h: 150 };
 const FPS = 30;
-const SILA = Math.max(0.2, Math.min(4, parseFloat(P.get('sila')) || 1));
 const FONT = 'Arial, "Segoe UI", sans-serif';
 
 const cv = document.getElementById('c');
@@ -173,6 +197,20 @@ function currentProgress(now) {
   return st.duration ? Math.min(p, st.duration) : p;
 }
 
+// --- Tmavé pozadí -------------------------------------------------------------
+function drawPanel() {
+  if (POZADI <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= POZADI;
+  ctx.fillStyle = BARVA_POZADI;
+  ctx.beginPath();
+  const r = Math.min(ZAOBLENI, BASE.h / 2);
+  if (ctx.roundRect) ctx.roundRect(1, 1, BASE.w - 2, BASE.h - 2, r);
+  else ctx.rect(1, 1, BASE.w - 2, BASE.h - 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 // --- Styl B: původní kruh + prstenec průběhu --------------------------------
 // Rozměry 1:1 podle spotify3.py (poloměr 110, paprsky až 140, obal 155 px).
 function drawB(now, rot, dt) {
@@ -198,11 +236,12 @@ function drawB(now, rot, dt) {
 
 // --- Styl C: nízká lišta ------------------------------------------------------
 function drawC(now, rot, dt) {
-  const cx = 65, cy = 75;
-  drawRing(smooth.ring, cx, cy, 42, 32, rot, 5, 2.5);
-  drawCover(cx, cy, 36);
+  // Kruh je spočítaný tak, aby ani nejdelší paprsek nevyjel z lišty.
+  const cx = 78, cy = 75;
+  drawRing(smooth.ring, cx, cy, 40, 30, rot, 5, 2.5);
+  drawCover(cx, cy, 34);
 
-  const left = 134, boxW = BASE.w - left - 14;
+  const left = 165, boxW = BASE.w - left - 14;
   marquee(st.title, left, 46, boxW, 22, dt);
 
   const time = `${fmt(currentProgress(now))} / ${fmt(st.duration)}`;
@@ -254,7 +293,12 @@ function frame(now) {
   const ox = (W - BASE.w * s) / 2, oy = (H - BASE.h * s) / 2;
   ctx.setTransform(DPR * s, 0, 0, DPR * s, DPR * ox, DPR * oy);
   ctx.globalAlpha = st.alpha;
+  // Nic se nikdy nevykreslí mimo plochu overlaye.
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, BASE.w, BASE.h); ctx.clip();
+  drawPanel();
   if (STYL === 'b') drawB(now, rot, dt); else drawC(now, rot, dt);
+  ctx.restore();
   ctx.globalAlpha = 1;
 }
 requestAnimationFrame(frame);
