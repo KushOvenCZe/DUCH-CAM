@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 35</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 36</p>
   </div>
 </div>
 
@@ -395,7 +395,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=35;
+const VERSION=36;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -802,9 +802,11 @@ function drawGhost(t){
   const es=S.eye*(1+su*.16);
   // tváře při nafouknutí a ruměnec při úsměvu
   if(PR.puff>.05){ctx.fillStyle=`rgba(241,255,176,${.55*PR.puff})`;for(const x of [138,274]){ctx.beginPath();ctx.ellipse(x,206,18+14*PR.puff,14+10*PR.puff,0,0,7);ctx.fill()}}
-  if(PR.form>.3){ctx.fillStyle=`rgba(255,120,140,${(PR.form-.3)*.45})`;for(const x of [146,262]){ctx.beginPath();ctx.ellipse(x,196,14,7,0,0,7);ctx.fill()}}
-  if(EG.blush>.02){ctx.fillStyle=`rgba(255,100,135,${.55*EG.blush})`;for(const x of [146,262]){ctx.beginPath();ctx.ellipse(x,200,18,10,0,0,7);ctx.fill()}
-    ctx.strokeStyle=`rgba(225,60,100,${.65*EG.blush})`;ctx.lineWidth=2.5;ctx.lineCap='round';for(const x of [146,262])for(let j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(x+j*8-3,205);ctx.lineTo(x+j*8+3,195);ctx.stroke()}}
+  // ruměnec: jen jemný, rozmazaný nádech (při velkém úsměvu a ve scénkách)
+  const blushA=Math.max(PR.form>.55?(PR.form-.55)*.3:0,.26*(EG.blush||0));
+  if(blushA>.01)for(const x of [146,262]){ctx.save();ctx.translate(x,199);ctx.scale(1,.55);const g=ctx.createRadialGradient(0,0,0,0,0,17);
+    g.addColorStop(0,`rgba(255,120,140,${blushA})`);g.addColorStop(1,'rgba(255,120,140,0)');ctx.fillStyle=g;ctx.fillRect(-17,-17,34,34);ctx.restore()}
+  if(EG.blush>.6){ctx.strokeStyle=`rgba(225,60,100,${.3*(EG.blush-.6)/.4})`;ctx.lineWidth=2.5;ctx.lineCap='round';for(const x of [146,262])for(let j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(x+j*8-3,205);ctx.lineTo(x+j*8+3,195);ctx.stroke()}}
   // oční důlky (při zamračení se přimhouří shora)
   ctx.fillStyle='#1e3a08';
   const cmp=[1-.22*clamp(-hy,0,1.5),1-.22*clamp(hy,0,1.5)];   // zúžení levého/pravého důlku při otočení
