@@ -11,15 +11,15 @@
 <body>
 <canvas id="c"></canvas>
 <script>
-// Nastavení přes adresu: ?styl=b nebo ?styl=c, volitelně &barvy=obal|neon, &sila=1.5, &port=8765
+// Nastavení přes adresu: ?styl=b nebo ?styl=c, volitelně &barvy=neon|obal, &sila=1, &port=8765
 const P = new URLSearchParams(location.search);
 const STYL = (P.get('styl') || 'b').toLowerCase() === 'c' ? 'c' : 'b';
 const PORT = P.get('port') || '8765';
-const BARVY = (P.get('barvy') || (STYL === 'b' ? 'obal' : 'neon')).toLowerCase();
+const BARVY = (P.get('barvy') || 'neon').toLowerCase();
 const NEON = ['#ff00a0', '#00ffe6'];
-const BASE = STYL === 'b' ? { w: 300, h: 330 } : { w: 520, h: 140 };
+const BASE = STYL === 'b' ? { w: 520, h: 540 } : { w: 520, h: 150 };
 const FPS = 30;
-const SILA = Math.max(0.2, Math.min(4, parseFloat(P.get('sila')) || 1.3));
+const SILA = Math.max(0.2, Math.min(4, parseFloat(P.get('sila')) || 1));
 const FONT = 'Arial, "Segoe UI", sans-serif';
 
 const cv = document.getElementById('c');
@@ -38,7 +38,7 @@ const st = {
   title: '', artist: '', cover: null, colors: NEON,
   hasTrack: false, playing: false, progress: 0, duration: 0, stamp: 0,
   alpha: 0, scroll: 0,
-  bands: new Float32Array(64),
+  bands: new Float32Array(90),
 };
 
 const smooth = {
@@ -55,8 +55,8 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.type === 'audio') {
-      if (st.bands.length !== m.v.length) st.bands = new Float32Array(m.v.length || 64);
-      for (let i = 0; i < m.v.length; i++) st.bands[i] = m.v[i] / 255;
+      if (st.bands.length !== m.v.length) st.bands = new Float32Array(m.v.length || 90);
+      for (let i = 0; i < m.v.length; i++) st.bands[i] = m.v[i];
       if (!m.v.length) st.bands.fill(0);
     } else if (m.type === 'track') {
       st.title = m.title; st.artist = m.artist; st.scroll = 0;
@@ -78,26 +78,23 @@ function connect() {
 connect();
 
 // --- Pomocné kreslení ---------------------------------------------------------
-function bandAt(frac) {
+// Stejný výpočet jako v původním spotify3.py: (raw * 4) ^ 1.1, strop 140 px.
+function barAt(frac) {
   const n = st.bands.length;
-  return Math.min(1, (st.bands[Math.min(n - 1, Math.floor(frac * n))] || 0) * SILA);
+  const raw = st.bands[Math.min(n - 1, Math.floor(frac * n))] || 0;
+  return Math.min(Math.pow(raw * 4 * SILA, 1.1), 140) / 140;
 }
 
 function updateSmooth(arr, getter, dt) {
-  const decay = Math.pow(0.86, dt * 30);
+  const decay = Math.pow(0.85, dt * 30);
   for (let i = 0; i < arr.length; i++) {
     const t = getter(i, arr.length);
     arr[i] = t > arr[i] ? t : arr[i] * decay;
   }
 }
 
-// Kruh je symetrický: basy nahoře uprostřed, výšky dole.
-const ringGetter = (i, n) => {
-  const half = n / 2;
-  const k = i < half ? i : n - 1 - i;
-  return bandAt((k / half) * 0.85);
-};
-const lineGetter = (i, n) => bandAt((i / n) * 0.9);
+const ringGetter = (i, n) => barAt(i / n);
+const lineGetter = (i, n) => barAt(i / n);
 
 function outlined(text, x, y, size, color) {
   ctx.font = `bold ${size}px ${FONT}`;
@@ -150,14 +147,14 @@ function drawCover(cx, cy, r) {
 function drawRing(arr, cx, cy, R, len, rot, w1, w2) {
   const n = arr.length;
   const [c1, c2] = st.colors;
-  ctx.lineCap = 'round';
+  ctx.lineCap = 'butt';
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rot - Math.PI / 2;
+    const a = (i / n) * Math.PI * 2 + rot;
     const v = arr[i] * len;
     const sx = cx + Math.cos(a) * R, sy = cy + Math.sin(a) * R;
     ctx.strokeStyle = c1; ctx.lineWidth = w1;
     ctx.beginPath(); ctx.moveTo(sx, sy);
-    ctx.lineTo(cx + Math.cos(a + 0.03) * (R + v * 0.8), cy + Math.sin(a + 0.03) * (R + v * 0.8));
+    ctx.lineTo(cx + Math.cos(a + 0.04) * (R + v * 0.8), cy + Math.sin(a + 0.04) * (R + v * 0.8));
     ctx.stroke();
     ctx.strokeStyle = c2; ctx.lineWidth = w2;
     ctx.beginPath(); ctx.moveTo(sx, sy);
@@ -176,61 +173,61 @@ function currentProgress(now) {
   return st.duration ? Math.min(p, st.duration) : p;
 }
 
-// --- Styl B: kruh s prstencem průběhu ---------------------------------------
+// --- Styl B: původní kruh + prstenec průběhu --------------------------------
+// Rozměry 1:1 podle spotify3.py (poloměr 110, paprsky až 140, obal 155 px).
 function drawB(now, rot, dt) {
-  const cx = 150, cy = 135;
-  drawRing(smooth.ring, cx, cy, 60, 70, rot, 5, 2.5);
+  const cx = 260, cy = 260;
+  drawRing(smooth.ring, cx, cy, 110, 140, rot, 8, 4);
   const p = st.duration ? currentProgress(now) / st.duration : 0;
   ctx.lineCap = 'round';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-  ctx.beginPath(); ctx.arc(cx, cy, 54, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.arc(cx, cy, 93, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = '#fff';
-  ctx.beginPath(); ctx.arc(cx, cy, 54, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
-  drawCover(cx, cy, 48);
+  ctx.beginPath(); ctx.arc(cx, cy, 93, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+  drawCover(cx, cy, 77.5);
 
-  marquee(st.title, 10, 292, 280, 22, dt);
+  marquee(st.title, cx - 225, 442, 450, 32, dt);
   const time = `${fmt(currentProgress(now))} / ${fmt(st.duration)}`;
-  ctx.font = `bold 15px ${FONT}`;
+  ctx.font = `bold 24px ${FONT}`;
   const timeW = ctx.measureText('  ·  ' + time).width;
-  const artist = fit(st.artist, 15, 280 - timeW);
-  const line = artist + '  ·  ' + time;
+  const artist = fit(st.artist, 24, 500 - timeW);
   ctx.textAlign = 'center';
-  outlined(line, cx, 320, 15, '#ddd');
+  outlined(artist + '  ·  ' + time, cx, 485, 24, '#dcdcdc');
 }
 
 // --- Styl C: nízká lišta ------------------------------------------------------
 function drawC(now, rot, dt) {
-  const cx = 65, cy = 70;
-  drawRing(smooth.ring, cx, cy, 40, 28, rot, 4, 2);
+  const cx = 65, cy = 75;
+  drawRing(smooth.ring, cx, cy, 42, 32, rot, 5, 2.5);
   drawCover(cx, cy, 36);
 
   const left = 134, boxW = BASE.w - left - 14;
-  marquee(st.title, left, 42, boxW, 20, dt);
+  marquee(st.title, left, 46, boxW, 22, dt);
 
   const time = `${fmt(currentProgress(now))} / ${fmt(st.duration)}`;
-  ctx.font = `bold 14px ${FONT}`;
+  ctx.font = `bold 15px ${FONT}`;
   const timeW = ctx.measureText(time).width;
   ctx.textAlign = 'left';
-  outlined(fit(st.artist, 14, boxW - timeW - 16), left, 66, 14, '#ddd');
+  outlined(fit(st.artist, 15, boxW - timeW - 16), left, 72, 15, '#dcdcdc');
   ctx.textAlign = 'right';
-  outlined(time, left + boxW, 66, 14, '#fff');
+  outlined(time, left + boxW, 72, 15, '#fff');
 
   const n = smooth.line.length, bw = boxW / n;
   const [c1, c2] = st.colors;
   for (let i = 0; i < n; i++) {
-    const v = Math.max(1, smooth.line[i] * 19);
+    const v = Math.max(1, smooth.line[i] * 22);
     ctx.fillStyle = i % 2 ? c2 : c1;
-    ctx.fillRect(left + i * bw, 98 - v, Math.max(1, bw - 2), v * 2);
+    ctx.fillRect(left + i * bw, 105 - v, Math.max(1, bw - 2), v * 2);
   }
 
   const p = st.duration ? currentProgress(now) / st.duration : 0;
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(left - 1, 125, boxW + 2, 6);
+  ctx.fillRect(left - 1, 135, boxW + 2, 6);
   ctx.fillStyle = 'rgba(255,255,255,0.3)';
-  ctx.fillRect(left, 126, boxW, 4);
+  ctx.fillRect(left, 136, boxW, 4);
   ctx.fillStyle = '#fff';
-  ctx.fillRect(left, 126, boxW * p, 4);
+  ctx.fillRect(left, 136, boxW * p, 4);
 }
 
 // --- Hlavní smyčka (omezená na 30 fps kvůli zátěži) ---------------------------
@@ -251,7 +248,7 @@ function frame(now) {
 
   updateSmooth(smooth.ring, ringGetter, dt);
   if (STYL === 'c') updateSmooth(smooth.line, lineGetter, dt);
-  rot += dt * 0.15;
+  rot += dt * 0.2618; // 0,5° za snímek při 30 fps jako v originálu
 
   const s = Math.min(W / BASE.w, H / BASE.h);
   const ox = (W - BASE.w * s) / 2, oy = (H - BASE.h * s) / 2;
