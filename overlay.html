@@ -11,14 +11,15 @@
 <body>
 <canvas id="c"></canvas>
 <script>
-// Nastavení přes adresu: ?styl=b nebo ?styl=c, volitelně &barvy=obal|neon, &port=8765
+// Nastavení přes adresu: ?styl=b nebo ?styl=c, volitelně &barvy=obal|neon, &sila=1.5, &port=8765
 const P = new URLSearchParams(location.search);
 const STYL = (P.get('styl') || 'b').toLowerCase() === 'c' ? 'c' : 'b';
 const PORT = P.get('port') || '8765';
 const BARVY = (P.get('barvy') || (STYL === 'b' ? 'obal' : 'neon')).toLowerCase();
 const NEON = ['#ff00a0', '#00ffe6'];
-const BASE = STYL === 'b' ? { w: 300, h: 290 } : { w: 520, h: 130 };
+const BASE = STYL === 'b' ? { w: 300, h: 330 } : { w: 520, h: 140 };
 const FPS = 30;
+const SILA = Math.max(0.2, Math.min(4, parseFloat(P.get('sila')) || 1.3));
 const FONT = 'Arial, "Segoe UI", sans-serif';
 
 const cv = document.getElementById('c');
@@ -79,11 +80,11 @@ connect();
 // --- Pomocné kreslení ---------------------------------------------------------
 function bandAt(frac) {
   const n = st.bands.length;
-  return st.bands[Math.min(n - 1, Math.floor(frac * n))] || 0;
+  return Math.min(1, (st.bands[Math.min(n - 1, Math.floor(frac * n))] || 0) * SILA);
 }
 
 function updateSmooth(arr, getter, dt) {
-  const decay = Math.pow(0.82, dt * 30);
+  const decay = Math.pow(0.86, dt * 30);
   for (let i = 0; i < arr.length; i++) {
     const t = getter(i, arr.length);
     arr[i] = t > arr[i] ? t : arr[i] * decay;
@@ -177,8 +178,8 @@ function currentProgress(now) {
 
 // --- Styl B: kruh s prstencem průběhu ---------------------------------------
 function drawB(now, rot, dt) {
-  const cx = 150, cy = 112;
-  drawRing(smooth.ring, cx, cy, 60, 45, rot, 4, 2);
+  const cx = 150, cy = 135;
+  drawRing(smooth.ring, cx, cy, 60, 70, rot, 5, 2.5);
   const p = st.duration ? currentProgress(now) / st.duration : 0;
   ctx.lineCap = 'round';
   ctx.lineWidth = 3;
@@ -188,48 +189,48 @@ function drawB(now, rot, dt) {
   ctx.beginPath(); ctx.arc(cx, cy, 54, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
   drawCover(cx, cy, 48);
 
-  marquee(st.title, 10, 240, 280, 22, dt);
+  marquee(st.title, 10, 292, 280, 22, dt);
   const time = `${fmt(currentProgress(now))} / ${fmt(st.duration)}`;
   ctx.font = `bold 15px ${FONT}`;
   const timeW = ctx.measureText('  ·  ' + time).width;
   const artist = fit(st.artist, 15, 280 - timeW);
   const line = artist + '  ·  ' + time;
   ctx.textAlign = 'center';
-  outlined(line, cx, 270, 15, '#ddd');
+  outlined(line, cx, 320, 15, '#ddd');
 }
 
 // --- Styl C: nízká lišta ------------------------------------------------------
 function drawC(now, rot, dt) {
-  const cx = 65, cy = 65;
-  drawRing(smooth.ring, cx, cy, 40, 18, rot, 3, 1.5);
+  const cx = 65, cy = 70;
+  drawRing(smooth.ring, cx, cy, 40, 28, rot, 4, 2);
   drawCover(cx, cy, 36);
 
   const left = 134, boxW = BASE.w - left - 14;
-  marquee(st.title, left, 40, boxW, 20, dt);
+  marquee(st.title, left, 42, boxW, 20, dt);
 
   const time = `${fmt(currentProgress(now))} / ${fmt(st.duration)}`;
   ctx.font = `bold 14px ${FONT}`;
   const timeW = ctx.measureText(time).width;
   ctx.textAlign = 'left';
-  outlined(fit(st.artist, 14, boxW - timeW - 16), left, 64, 14, '#ddd');
+  outlined(fit(st.artist, 14, boxW - timeW - 16), left, 66, 14, '#ddd');
   ctx.textAlign = 'right';
-  outlined(time, left + boxW, 64, 14, '#fff');
+  outlined(time, left + boxW, 66, 14, '#fff');
 
   const n = smooth.line.length, bw = boxW / n;
   const [c1, c2] = st.colors;
   for (let i = 0; i < n; i++) {
-    const v = Math.max(1, smooth.line[i] * 14);
+    const v = Math.max(1, smooth.line[i] * 19);
     ctx.fillStyle = i % 2 ? c2 : c1;
-    ctx.fillRect(left + i * bw, 92 - v, Math.max(1, bw - 2), v * 2);
+    ctx.fillRect(left + i * bw, 98 - v, Math.max(1, bw - 2), v * 2);
   }
 
   const p = st.duration ? currentProgress(now) / st.duration : 0;
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(left - 1, 115, boxW + 2, 6);
+  ctx.fillRect(left - 1, 125, boxW + 2, 6);
   ctx.fillStyle = 'rgba(255,255,255,0.3)';
-  ctx.fillRect(left, 116, boxW, 4);
+  ctx.fillRect(left, 126, boxW, 4);
   ctx.fillStyle = '#fff';
-  ctx.fillRect(left, 116, boxW * p, 4);
+  ctx.fillRect(left, 126, boxW * p, 4);
 }
 
 // --- Hlavní smyčka (omezená na 30 fps kvůli zátěži) ---------------------------
