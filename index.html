@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 37</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 38</p>
   </div>
 </div>
 
@@ -168,7 +168,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
   <details class="sec" data-s="vypocet"><summary>Výpočet</summary><div class="body">
     <div class="row"><span>Rozpoznání obličeje běží na (po změně stránku obnov)</span><div class="seg" id="calc"><button data-v="cpu">Procesoru (spolehlivé)</button><button data-v="gpu">Grafice (rychlejší, ne na všech telefonech)</button></div></div>
   </div></details>
-  <p class="sub ver">Verze 37</p>
+  <p class="sub ver">Verze 38</p>
 </div>
 
 <script src="mqtt.min.js" defer></script>
@@ -226,7 +226,11 @@ const panel=$('#panel');
 
 function openPanel(){applyChar();panel.classList.add('open');$('#scrim').classList.add('on');$('#hint').style.opacity=0}
 function closePanel(){panel.classList.remove('open');$('#scrim').classList.remove('on')}
-$('#close').addEventListener('click',closePanel);$('#scrim').addEventListener('click',closePanel);
+$('#close').addEventListener('click',closePanel);
+// zavřít jen klepnutím, které na ztmaveném pozadí i začalo (dotyk, který panel otevřel, ho hned nezavře)
+{let down=false,openedAt=0;new MutationObserver(()=>{if(panel.classList.contains('open'))openedAt=performance.now()}).observe(panel,{attributes:true,attributeFilter:['class']});
+  $('#scrim').addEventListener('pointerdown',()=>{down=performance.now()-openedAt>250});
+  $('#scrim').addEventListener('click',()=>{if(down)closePanel();down=false})}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('open'))closePanel()});
 const fsLabel=()=>{$('#fs').textContent=document.fullscreenElement?'Zrušit celou obrazovku':'Na celou obrazovku'};document.addEventListener('fullscreenchange',()=>{fsLabel();setTimeout(resize,300)});
 $('#reset').addEventListener('click',()=>{S.ax=DEF.ax;S.ay=DEF.ay;save()});
@@ -462,7 +466,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=37;
+const VERSION=38;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
