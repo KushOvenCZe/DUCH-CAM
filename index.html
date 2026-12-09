@@ -32,18 +32,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 <div id="start">
   <div>
     <h1>Kondomek kamera</h1>
-    <p>Kondomek schová tvůj obličej. Z jeho očí koukají ty skutečné.</p>
+    <p>Kondomek nebo pejsek Tom schová tvůj obličej. Z jejich očí koukají ty skutečné.</p>
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 36</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 37</p>
   </div>
 </div>
 
 <style>
 #hint{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:rgba(10,14,9,.8);color:var(--dim);font-size:14px;white-space:nowrap;transition:opacity .6s;z-index:3;pointer-events:none}
 #lost{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:18px;background:rgba(10,14,9,.8);font-size:13px;z-index:3;display:none}
-#panel{position:fixed;left:0;right:0;bottom:0;z-index:4;max-height:80dvh;overflow:auto;padding:18px max(18px,env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .3s}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:74dvh;overflow:auto;overscroll-behavior:contain;padding:0 max(18px,env(safe-area-inset-left)) calc(18px + env(safe-area-inset-bottom));background:#0e130c;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .3s;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#scrim{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.on{opacity:1;pointer-events:auto}
+.phead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 12px;background:#0e130c}
+.phead h2{margin:0!important}
+.done{min-height:44px;padding:0 22px;border-radius:22px;border:0;background:var(--lime);color:#13210a;font-weight:700;cursor:pointer}
+.quick{display:grid;gap:10px;margin:0 0 12px}
+.fsbtn{min-height:54px;border-radius:16px;border:2px solid var(--lime);background:rgba(184,240,74,.14);color:var(--ink);font-weight:700;font-size:17px;cursor:pointer}
+.seg.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg.pick button{min-height:54px;border-radius:16px;font-weight:700;font-size:17px}
+.sec{border-top:1px solid var(--line)}
+.sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:54px;cursor:pointer;font-weight:700;font-size:17px;color:var(--yellow)}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";width:9px;height:9px;margin-right:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .2s}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec .body{padding:2px 0 12px}
+.cmd{white-space:pre-wrap;overflow-wrap:anywhere;background:#161c13;padding:8px;border-radius:10px;font-size:12px;user-select:text;-webkit-user-select:text;margin:0}
+.ver{text-align:center;margin:14px 0 0!important}
+[hidden]{display:none!important}
 #panel.open{transform:none}
 #panel h2{font:700 22px/1.1 Grandstander,system-ui;margin:0 0 4px;color:var(--lime)}
 #panel h3{font-size:15px;margin:18px 0 8px;color:var(--yellow)}
@@ -56,7 +74,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .sw{width:44px;padding:0!important}
 .sw i{display:block;width:26px;height:26px;margin:auto;border-radius:50%}
 input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .acts button{flex:1 1 140px;min-height:48px;border-radius:24px;border:0;background:var(--line);color:var(--ink);font-weight:700;cursor:pointer}
 .acts .go{background:var(--lime);color:#13210a}
 </style>
@@ -64,68 +82,93 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
 <div id="lost">Nevidím tvůj obličej</div>
 <pre id="diag" style="position:fixed;left:8px;top:calc(110px + env(safe-area-inset-top));z-index:7;margin:0;padding:8px;background:rgba(0,0,0,.75);color:#b8f04a;font:12px/1.4 monospace;white-space:pre-wrap;max-width:94vw;pointer-events:none"></pre>
 <div id="calib" style="position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:none;max-width:90vw;padding:16px 20px;border-radius:18px;background:rgba(10,14,9,.92);text-align:center;font-weight:700"><span id="calibTxt">Kalibrace: koukej do kamery s klidným výrazem a zavřenou pusou…</span> <span id="calibN" style="color:#b8f04a;font-size:1.4em">3</span></div>
-<div id="panel" aria-label="Nastavení">
-  <h2>Nastavení</h2>
-  <p class="sub">V režimu „Stojí, kam ho dám“ Kondomka posuneš tažením prstem.</p>
+<div id="scrim" aria-hidden="true"></div>
+<div id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="phead"><h2 id="pTitle">Nastavení</h2><button id="close" class="done">Hotovo</button></div>
+  <div class="quick">
+    <button id="fs" class="fsbtn">Na celou obrazovku</button>
+    <div class="seg pick" id="char" role="group" aria-label="Postava"><button data-v="kondomek">Kondomek</button><button data-v="tom">Tom</button></div>
+  </div>
 
-  <h3>Scéna</h3>
-  <div class="row"><span>Pozadí</span><div class="seg" id="bg">
-    <button data-v="loznice">Ložnice</button><button data-v="cerna">Černé</button><button data-v="zelena">Zelené plátno</button></div></div>
-  <div class="row"><span>Barva neonů</span><div class="seg" id="hue">
-    <button class="sw" data-v="0" aria-label="Zelená"><i style="background:#b8f04a"></i></button>
-    <button class="sw" data-v="215" aria-label="Růžová"><i style="background:#ff5fc8"></i></button>
-    <button class="sw" data-v="105" aria-label="Modrá"><i style="background:#4fb8ff"></i></button>
-    <button class="sw" data-v="165" aria-label="Fialová"><i style="background:#b56bff"></i></button>
-    <button class="sw" data-v="275" aria-label="Červená"><i style="background:#ff4b4b"></i></button>
-    <button class="sw" data-v="315" aria-label="Žlutá"><i style="background:#ffd21f"></i></button>
-    <button data-v="duha">Duha</button></div></div>
-  <div class="row"><span>Jas neonů</span><input type="range" id="glow" min="0" max="1.5" step="0.05"></div>
-  <div class="row"><span>Animace</span><div class="seg" id="anim">
-    <button data-k="breathe">Neon dýchá</button><button data-k="squirrel">Veverka žije</button></div></div>
+  <details class="sec" data-s="scena"><summary>Scéna</summary><div class="body">
+    <div class="row"><span>Pozadí</span><div class="seg" id="bg">
+      <button data-v="loznice">Ložnice s Veveruškou</button><button data-v="postel">Postel</button><button data-v="cerna">Černé</button><button data-v="zelena">Zelené plátno</button></div></div>
+    <div class="row" id="hueRow"><span>Barva neonů</span><div class="seg" id="hue">
+      <button class="sw" data-v="bila" aria-label="Bílá"><i style="background:#f4f6f0"></i></button>
+      <button class="sw" data-v="0" aria-label="Zelená"><i style="background:#b8f04a"></i></button>
+      <button class="sw" data-v="215" aria-label="Růžová"><i style="background:#ff5fc8"></i></button>
+      <button class="sw" data-v="105" aria-label="Modrá"><i style="background:#4fb8ff"></i></button>
+      <button class="sw" data-v="165" aria-label="Fialová"><i style="background:#b56bff"></i></button>
+      <button class="sw" data-v="275" aria-label="Červená"><i style="background:#ff4b4b"></i></button>
+      <button class="sw" data-v="315" aria-label="Žlutá"><i style="background:#ffd21f"></i></button>
+      <button data-v="duha">Duha</button></div></div>
+    <div class="row"><span>Jas neonů</span><div class="seg" id="glow" data-steps="0.2,0.5,0.9" data-labels="Slabý,Střední,Silný"></div></div>
+    <div class="row"><span>Animace</span><div class="seg" id="anim">
+      <button data-k="breathe">Neon dýchá</button><button data-k="squirrel">Veverka žije</button></div></div>
+  </div></details>
 
-  <h3>Kondomek</h3>
-  <div class="row"><span>Na hlavě</span><div class="seg" id="hat">
-    <button data-v="ksilt">Kšiltovka</button><button data-v="kapuce">Kapuce</button><button data-v="santa">Vánoční čepice</button><button data-v="parohy">Sobí parohy</button><button data-v="kulich">Kulich</button><button data-v="sluchatka">Sluchátka</button><button data-v="koruna">Koruna</button><button data-v="nic">Nic</button></div></div>
-  <div class="row"><span>Oblečení</span><div class="seg" id="top"><button data-v="mikina">Mikina</button><button data-v="svetr">Vánoční svetr</button></div></div>
-  <div class="row"><span>Na krku</span><div class="seg" id="neck"><button data-v="nic">Nic</button><button data-v="sala">Šála</button><button data-v="motylek">Motýlek</button></div></div>
-  <div class="row"><span>Doplňky</span><div class="seg" id="acc"><button data-k="nose">Červený nos</button><button data-k="glasses">Sluneční brýle</button></div></div>
-  <div class="row"><span>Hotové outfity</span><div class="seg" id="outfit"><button data-o="zaklad">Základ</button><button data-o="vanoce">Vánoce</button><button data-o="sob">Sob Rudolf</button><button data-o="streamer">Streamer</button><button data-o="kral">Král</button><button data-o="frajer">Frajer</button></div></div>
-  <div class="row"><span>Pozice</span><div class="seg" id="mode">
-    <button data-v="auto">Podle vzdálenosti</button><button data-v="stul">U stolu</button><button data-v="pokoj">Poletuje po pokoji</button><button data-v="volne">Stojí, kam ho dám</button><button data-v="hlava">Sleduje hlavu</button></div></div>
-  <div class="row" id="nearRow"><span>Podle vzdálenosti: blízko u telefonu sedí za stolem, dál od telefonu poletuje po pokoji.</span>
-    <span>Ke stolu si sedne od blízkosti <b id="nearVal"></b> · teď jsi na <b id="nearNow">–</b></span>
-    <input type="range" id="near" min="0.08" max="0.4" step="0.01" aria-label="Od jaké blízkosti si sedne ke stolu"></div>
-  <div class="row"><span>Velikost</span><input type="range" id="size" min="0.5" max="1.8" step="0.05"></div>
-  <div class="row"><span>Šířka Kondomka</span><input type="range" id="thin" min="0.65" max="1" step="0.01"></div>
-  <div class="row"><span>Pusa</span><div class="seg" id="lips"><button data-v="rty">Kopíruje moje rty</button><button data-v="kreslena">Kreslená</button></div></div>
-  <div class="row"><span>Velikost očí</span><input type="range" id="eye" min="0.7" max="1.3" step="0.05"></div>
-  <div class="row"><span>Citlivost pusy</span><input type="range" id="mouth" min="0.5" max="2.5" step="0.05"></div>
-  <div class="row"><span>Síla výrazů (obočí, úsměv, zamračení)</span><input type="range" id="expr" min="0.5" max="2.5" step="0.05"></div>
-  <div class="acts" style="margin:0 0 12px"><button id="calibBtn">Zkalibrovat obličej</button><button id="tongueBtn">Naučit jazyk</button></div>
-  <div class="row"><span>Chování</span><div class="seg" id="beh">
-    <button data-k="realEyes">Skutečné oči</button><button data-k="voice">Artikulace podle hlasu</button><button data-k="tongueOn">Rozpoznávat jazyk</button><button data-k="wave">Mává</button><button data-k="edgy">Drzý režim</button></div></div>
+  <details class="sec" data-s="vzhled"><summary>Vzhled postavy</summary><div class="body">
+    <div class="row" data-ch="tom"><span>Tom na hlavě</span><div class="seg" id="tomHat">
+      <button data-v="nic">Nic</button><button data-v="ksilt">Kšiltovka</button><button data-v="santa">Vánoční čepice</button><button data-v="parohy">Sobí parohy</button><button data-v="kulich">Kulich</button><button data-v="koruna">Koruna</button></div></div>
+    <div class="row" data-ch="kondomek"><span>Hotové outfity</span><div class="seg" id="outfit"><button data-o="zaklad">Základ</button><button data-o="vanoce">Vánoce</button><button data-o="sob">Sob Rudolf</button><button data-o="streamer">Streamer</button><button data-o="kral">Král</button><button data-o="frajer">Frajer</button></div></div>
+    <div class="row" data-ch="kondomek"><span>Na hlavě</span><div class="seg" id="hat">
+      <button data-v="ksilt">Kšiltovka</button><button data-v="kapuce">Kapuce</button><button data-v="santa">Vánoční čepice</button><button data-v="parohy">Sobí parohy</button><button data-v="kulich">Kulich</button><button data-v="sluchatka">Sluchátka</button><button data-v="koruna">Koruna</button><button data-v="nic">Nic</button></div></div>
+    <div class="row" data-ch="kondomek"><span>Oblečení</span><div class="seg" id="top"><button data-v="mikina">Mikina</button><button data-v="svetr">Vánoční svetr</button></div></div>
+    <div class="row" data-ch="kondomek"><span>Na krku</span><div class="seg" id="neck"><button data-v="nic">Nic</button><button data-v="sala">Šála</button><button data-v="motylek">Motýlek</button></div></div>
+    <div class="row" data-ch="kondomek"><span>Doplňky</span><div class="seg" id="acc"><button data-k="nose">Červený nos</button><button data-k="glasses">Sluneční brýle</button></div></div>
+    <div class="row" data-ch="kondomek"><span>Postava</span><div class="seg" id="thin" data-steps="0.72,0.82,0.95" data-labels="Hubený,Štíhlý,Plnější"></div></div>
+  </div></details>
 
-  <h3>Easter eggy</h3>
-  <div class="row"><span>Scénky na zpestření vysílání. Spustíš je tady nebo z ovladače, nebo přijdou samy.</span>
-    <div class="seg" id="eggs"><button data-g="pusa">Pusa pro Veverušku</button><button data-g="objeti">Obejmutí</button><button data-g="tom">Tomík z poličky</button><button data-g="snih">Sněžení</button><button data-g="disko">Diskotéka</button></div>
-    <div class="seg" style="margin-top:8px" id="eggT"><button data-k="eggAuto">Občas samy od sebe</button><button data-k="eggGest">Pusa, když našpulíš rty</button></div></div>
+  <details class="sec" data-s="pozice"><summary>Pozice a velikost</summary><div class="body">
+    <div class="row"><span>Kde je</span><div class="seg" id="mode">
+      <button data-v="auto">Podle vzdálenosti</button><button data-v="stul">Zblízka</button><button data-v="pokoj">Po pokoji</button><button data-v="volne">Kam ho postavím</button><button data-v="hlava">Sleduje hlavu</button></div></div>
+    <div class="row" id="nearRow"><span>Když jsi u telefonu blízko, je zblízka. Když jsi dál, je po pokoji. Teď jsi na <b id="nearNow">–</b>.</span>
+      <div class="seg" id="near" data-steps="0.2,0.16,0.12" data-labels="Až úplně blízko,Středně,Už z dálky" aria-label="Od jaké blízkosti je zblízka"></div></div>
+    <div class="row"><span>Velikost</span><div class="seg" id="size" data-steps="0.8,1,1.2,1.4" data-labels="Menší,Normální,Větší,Největší"></div></div>
+    <div class="row" id="homeRow"><span>V režimu „Kam ho postavím“ ho posuneš tažením prstem po obrazovce.</span><div class="acts"><button id="reset">Vrátit doprostřed</button></div></div>
+  </div></details>
 
-  <h3>Dálkové ovládání</h3>
-  <div class="row"><span>Ovládej Kondomka z druhého telefonu jako Stream Deck. Posílají se jen příkazy a stav, nikdy obraz z kamery.</span>
-    <div class="seg" id="remote"><button data-k="remote">Dálkové ovládání</button></div>
-    <p id="rmInfo" class="sub" style="margin-top:8px;overflow-wrap:anywhere"></p>
-    <div class="acts" style="margin:6px 0 0"><button id="rmCopy">Zkopírovat odkaz</button><button id="rmNew">Nový kód</button></div></div>
-  <h3>Vysílání</h3>
-  <div class="row"><span>Formát 9:16 přesně pro TikTok LIVE. Na telefonu budou nahoře a dole černé pruhy, scrcpy je ořízne. Používej s celou obrazovkou.</span>
-    <div class="seg" id="fmt"><button data-k="f916">Formát 9:16</button></div>
-    <span style="margin-top:8px">Příkaz pro scrcpy na notebooku (ScreenCam pak nastav na oblast 0, 0, 405 × 720):</span>
-    <pre id="cropCmd" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#161c13;padding:8px;border-radius:10px;font-size:12px;user-select:text;-webkit-user-select:text"></pre>
-    <div class="acts" style="margin:6px 0 0"><button id="cropUp">Ořez výš</button><button id="cropDown">Ořez níž</button><button id="cropCopy">Zkopírovat příkaz</button></div>
-    <div class="seg" style="margin-top:8px" id="marksT"><button data-k="marks">Značky rohů pro zarovnání</button></div>
-    <span style="margin-top:6px">Se značkami uvidíš v okně scrcpy, jestli sedí všechny 4 rohy. Když ne, posuň ořez a příkaz zkopíruj znovu.</span></div>
-  <h3>Výpočet</h3>
-  <div class="row"><span>Rozpoznání obličeje běží na (po změně stránku obnov)</span><div class="seg" id="calc"><button data-v="cpu">Procesoru (spolehlivé)</button><button data-v="gpu">Grafice (rychlejší, ne na všech telefonech)</button></div></div>
-  <div class="acts"><button id="reset">Vrátit na místo</button><button id="fs">Celá obrazovka</button><button class="go" id="close">Hotovo</button></div>
+  <details class="sec" data-s="oblicej"><summary>Obličej a pusa</summary><div class="body">
+    <div class="row"><span>Chování</span><div class="seg" id="beh">
+      <button data-k="realEyes">Skutečné oči</button><button data-k="voice">Artikulace podle hlasu</button><button data-k="tongueOn">Rozpoznávat jazyk</button><button data-k="wave">Mává</button><button data-k="edgy" data-ch="kondomek">Drzý režim</button></div></div>
+    <div class="row" data-ch="kondomek"><span>Pusa</span><div class="seg" id="lips"><button data-v="rty">Kopíruje moje rty</button><button data-v="kreslena">Kreslená</button></div></div>
+    <div class="row"><span>Velikost očí</span><div class="seg" id="eye" data-steps="0.85,1,1.15" data-labels="Menší,Normální,Větší"></div></div>
+    <div class="row"><span>Citlivost pusy</span><div class="seg" id="mouth" data-steps="0.9,1.2,1.6" data-labels="Menší,Normální,Větší"></div></div>
+    <div class="row"><span>Síla výrazů (obočí, úsměv, zamračení)</span><div class="seg" id="expr" data-steps="1,1.3,1.8" data-labels="Jemné,Normální,Výrazné"></div></div>
+    <div class="acts"><button id="calibBtn">Zkalibrovat obličej</button><button id="tongueBtn">Naučit jazyk</button></div>
+  </div></details>
+
+  <details class="sec" data-s="eggy"><summary>Easter eggy</summary><div class="body">
+    <div class="row"><span>Scénky na zpestření vysílání. Spustíš je tady nebo z ovladače, nebo přijdou samy.</span>
+      <div class="seg" id="eggs">
+        <button data-g="pusa" data-ch="kondomek">Pusa pro Veverušku</button><button data-g="objeti" data-ch="kondomek">Obejmutí</button><button data-g="tom" data-ch="kondomek">Tomík z poličky</button>
+        <button data-g="vyti" data-ch="tom">Vytí na měsíc</button><button data-g="pamlsek" data-ch="tom">Pamlsek</button><button data-g="ocas" data-ch="tom">Honička ocasu</button>
+        <button data-g="postel">Pusa v posteli</button><button data-g="snih">Sněžení</button><button data-g="disko">Diskotéka</button></div>
+      <p class="sub" id="eggNote" style="margin-top:8px"></p></div>
+    <div class="row"><span>Samy od sebe</span><div class="seg" id="eggT"><button data-k="eggAuto">Občas náhodně</button><button data-k="eggGest">Pusa, když našpulíš rty</button></div></div>
+  </div></details>
+
+  <details class="sec" data-s="vysilani"><summary>Vysílání do TikToku</summary><div class="body">
+    <div class="row"><span>Formát 9:16 přesně pro TikTok LIVE. Na telefonu budou nahoře a dole černé pruhy, scrcpy je ořízne. Používej s celou obrazovkou.</span>
+      <div class="seg" id="fmt"><button data-k="f916">Formát 9:16</button></div></div>
+    <div class="row"><span>Příkaz pro scrcpy na notebooku (ScreenCam pak nastav na oblast 0, 0, 405 × 720):</span>
+      <pre id="cropCmd" class="cmd"></pre>
+      <div class="acts"><button id="cropUp">Ořez výš</button><button id="cropDown">Ořez níž</button><button id="cropCopy">Zkopírovat příkaz</button></div></div>
+    <div class="row"><span>Se značkami uvidíš v okně scrcpy, jestli sedí všechny 4 rohy. Když ne, posuň ořez a příkaz zkopíruj znovu.</span>
+      <div class="seg" id="marksT"><button data-k="marks">Značky rohů pro zarovnání</button></div></div>
+  </div></details>
+
+  <details class="sec" data-s="dalkove"><summary>Dálkové ovládání</summary><div class="body">
+    <div class="row"><span>Ovládej postavu z druhého telefonu jako Stream Deck. Posílají se jen příkazy a stav, nikdy obraz z kamery.</span>
+      <div class="seg" id="remote"><button data-k="remote">Dálkové ovládání</button></div>
+      <p id="rmInfo" class="sub" style="margin-top:8px;overflow-wrap:anywhere"></p>
+      <div class="acts"><button id="rmCopy">Zkopírovat odkaz</button><button id="rmNew">Nový kód</button></div></div>
+  </div></details>
+
+  <details class="sec" data-s="vypocet"><summary>Výpočet</summary><div class="body">
+    <div class="row"><span>Rozpoznání obličeje běží na (po změně stránku obnov)</span><div class="seg" id="calc"><button data-v="cpu">Procesoru (spolehlivé)</button><button data-v="gpu">Grafice (rychlejší, ne na všech telefonech)</button></div></div>
+  </div></details>
+  <p class="sub ver">Verze 37</p>
 </div>
 
 <script src="mqtt.min.js" defer></script>
@@ -140,10 +183,10 @@ const video=document.createElement('video');video.playsInline=true;video.muted=t
 video.setAttribute('aria-hidden','true');video.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';document.body.appendChild(video);
 
 /* ---------- nastavení ---------- */
-const DEF={eggAuto:true,eggGest:true,bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',voice:true,tongueOn:true,f916:true,cropAdj:0,marks:false,thin:.82,lips:'rty',hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false,calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
+const DEF={char:'kondomek',tomHat:'nic',hue2:'bila',eggAuto:true,eggGest:true,bg:'loznice',hue:'0',glow:.5,breathe:true,squirrel:true,mode:'auto',voice:true,tongueOn:true,f916:true,cropAdj:0,marks:false,thin:.82,lips:'rty',hat:'ksilt',top:'mikina',neck:'nic',nose:false,glasses:false,calc:'cpu',realEyes:true,remote:false,near:.16,mouth:1.2,expr:1.3,size:1,eye:1,wave:true,edgy:false,ax:.2,ay:.47};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem('duch6')||'{}')}}catch(e){}
-if(!['loznice','cerna','zelena'].includes(S.bg))S.bg='loznice';
+if(!['loznice','postel','cerna','zelena'].includes(S.bg))S.bg='loznice';if(!['kondomek','tom'].includes(S.char))S.char='kondomek';
 if(S.lsv!==2){S.voice=true;S.lsv=2;try{localStorage.setItem('duch6',JSON.stringify(S))}catch(e){}}S.eye=Math.min(S.eye,1.3);
 const save=()=>{try{localStorage.setItem('duch6',JSON.stringify(S))}catch(e){}};
 const SYNCS=[];
@@ -151,19 +194,42 @@ const seg=(id,key)=>{const el=$(id);const sync=()=>el.querySelectorAll('button')
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;sync();save();if(key==='hue')sceneDirty=true});sync();SYNCS.push(sync)};
 const tog=id=>{const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.k])));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.dataset.k]=!S[b.dataset.k];sync();save();if(b.dataset.k==='remote')rmToggle()});sync();SYNCS.push(sync)};
-seg('#bg','bg');seg('#calc','calc');seg('#hue','hue');seg('#mode','mode');seg('#hat','hat');seg('#lips','lips');seg('#top','top');seg('#neck','neck');tog('#acc');
+seg('#bg','bg');seg('#calc','calc');seg('#mode','mode');seg('#hat','hat');seg('#lips','lips');seg('#top','top');seg('#neck','neck');seg('#tomHat','tomHat');seg('#char','char');tog('#acc');
+// barva neonů patří k pozadí (Postel má bílé neony, Ložnice zelené)
+const hueKey=()=>S.bg==='postel'?'hue2':'hue';
+{const el=$('#hue'),sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[hueKey()]))));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[hueKey()]=b.dataset.v;sync();save();sceneDirty=true;BG2.dirty=true});sync();SYNCS.push(sync)}
+// stupně místo posuvníků: nejde se omylem překliknout
+const steps=id=>{const el=$('#'+id),vals=el.dataset.steps.split(',').map(Number),labs=el.dataset.labels.split(',');
+  el.innerHTML=vals.map((v,i)=>`<button data-v="${v}">${labs[i]}</button>`).join('');
+  const sync=()=>{let bi=0;vals.forEach((v,i)=>{if(Math.abs(v-S[id])<Math.abs(vals[bi]-S[id]))bi=i});el.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===bi)))};
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[id]=+b.dataset.v;sync();save()});sync();SYNCS.push(sync)};
+['glow','thin','near','size','eye','mouth','expr'].forEach(steps);
 $('#outfit').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Object.assign(S,OUTFITS[b.dataset.o]);save();syncAll()}});tog('#anim');tog('#beh');tog('#remote');tog('#eggT');
-$('#eggs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){panel.classList.remove('open');startEgg(b.dataset.g)}});tog('#fmt');tog('#marksT');
+$('#eggs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){closePanel();startEgg(b.dataset.g)}});tog('#fmt');tog('#marksT');
 $('#cropUp').addEventListener('click',()=>{S.cropAdj=(S.cropAdj||0)-10;save();cropUI()});$('#cropDown').addEventListener('click',()=>{S.cropAdj=(S.cropAdj||0)+10;save();cropUI()});
 $('#fmt').addEventListener('click',()=>{resize();sceneDirty=true});
 $('#cropCopy').addEventListener('click',()=>{navigator.clipboard?.writeText($('#cropCmd').textContent).then(()=>{$('#cropCopy').textContent='Příkaz zkopírován'},()=>{})});
-const RANGES=['glow','size','eye','near','mouth','expr','thin'];
-RANGES.forEach(k=>{const r=$('#'+k);r.value=S[k];r.addEventListener('input',()=>{S[k]=+r.value;save()})});
-const syncAll=()=>{SYNCS.forEach(f=>f());RANGES.forEach(k=>{$('#'+k).value=S[k]});sceneDirty=true};
+// co se ukáže podle postavy a pozadí
+function applyChar(){document.querySelectorAll('#panel [data-ch]').forEach(el=>{el.hidden=el.dataset.ch!==S.char});
+  $('#hueRow').hidden=!['loznice','postel'].includes(S.bg);
+  let hid=0;document.querySelectorAll('#eggs [data-g]').forEach(b=>{if(b.dataset.ch&&b.dataset.ch!==S.char)return;const ok=eggOk(b.dataset.g);b.hidden=!ok;if(!ok)hid++});
+  $('#eggNote').textContent=hid?(S.char==='tom'?'Pusa v posteli jde s pozadím Postel.':'Další scénky se ukážou s jiným pozadím: Pusa pro Veverušku a Obejmutí s Ložnicí, Pusa v posteli s Postelí.'):''}
+const syncAll=()=>{SYNCS.forEach(f=>f());applyChar();sceneDirty=true;BG2.dirty=true};
+// postava: Tom patří k pozadí Postel, Kondomek k Ložnici
+$('#char').addEventListener('click',()=>{stopEgg();if(S.char==='tom'&&S.bg==='loznice')S.bg='postel';else if(S.char==='kondomek'&&S.bg==='postel')S.bg='loznice';save();syncAll()});
+$('#bg').addEventListener('click',()=>{stopEgg();syncAll()});
+// sekce si pamatují, co jsi měl otevřené
+{let open=['scena'];try{open=JSON.parse(localStorage.getItem('duchSec')||'["scena"]')}catch(e){}
+  document.querySelectorAll('#panel details.sec').forEach(d=>{d.open=open.includes(d.dataset.s);d.addEventListener('toggle',()=>{const o=[...document.querySelectorAll('#panel details.sec[open]')].map(x=>x.dataset.s);try{localStorage.setItem('duchSec',JSON.stringify(o))}catch(e){}})})}
 const panel=$('#panel');
-const nearUI=()=>{$('#nearVal').textContent=Math.round(S.near*100)};nearUI();$('#near').addEventListener('input',nearUI);
-$('#close').addEventListener('click',()=>panel.classList.remove('open'));
-$('#reset').addEventListener('click',()=>{S.ax=DEF.ax;S.ay=DEF.ay;S.size=DEF.size;$('#size').value=S.size;save()});
+
+function openPanel(){applyChar();panel.classList.add('open');$('#scrim').classList.add('on');$('#hint').style.opacity=0}
+function closePanel(){panel.classList.remove('open');$('#scrim').classList.remove('on')}
+$('#close').addEventListener('click',closePanel);$('#scrim').addEventListener('click',closePanel);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('open'))closePanel()});
+const fsLabel=()=>{$('#fs').textContent=document.fullscreenElement?'Zrušit celou obrazovku':'Na celou obrazovku'};document.addEventListener('fullscreenchange',()=>{fsLabel();setTimeout(resize,300)});
+$('#reset').addEventListener('click',()=>{S.ax=DEF.ax;S.ay=DEF.ay;save()});
 $('#fs').addEventListener('click',()=>{setTimeout(resize,400);const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>{})});
 
 /* klepnutí = nastavení, tažení = posun Kondomka */
@@ -172,7 +238,7 @@ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ax:S.ax,ay:S
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.hypot(dx,dy)>10)drag.moved=true;
   if(drag.moved&&S.mode==='volne'&&!panel.classList.contains('open')){S.ax=Math.min(.95,Math.max(.05,drag.ax+dx/innerWidth));S.ay=Math.min(.9,Math.max(.1,drag.ay+dy/innerHeight))}});
-cv.addEventListener('pointerup',()=>{if(drag&&!drag.moved){panel.classList.toggle('open');$('#hint').style.opacity=0}else save();drag=null});
+cv.addEventListener('pointerup',()=>{if(drag&&!drag.moved){if(panel.classList.contains('open'))closePanel();else openPanel()}else save();drag=null});
 
 /* ---------- plátno ---------- */
 let W=0,H=0,R=1;
@@ -327,8 +393,8 @@ function buildScene(hue){
   if(!tintData)tintData=t.createImageData(IW,IH);
   const o=tintData.data,N=NEON,n=N.ix.length;
   for(let k=0;k<n;k++){
-    let h=(N.h[k]+hue)%360/60,s=N.s[k],v=N.v[k];
-    if(hue&&v>.7&&s<.3)s=Math.max(s,.18+.1*(1-s));
+    let h=(N.h[k]+(hue==='bila'?0:hue))%360/60,s=hue==='bila'?N.s[k]*.08:N.s[k],v=N.v[k];
+    if(hue&&hue!=='bila'&&v>.7&&s<.3)s=Math.max(s,.18+.1*(1-s));
     const c=v*s,x=c*(1-Math.abs(h%2-1)),m=v-c,j=h|0;
     let r,g,b;if(j===0){r=c;g=x;b=0}else if(j===1){r=x;g=c;b=0}else if(j===2){r=0;g=c;b=x}else if(j===3){r=0;g=x;b=c}else if(j===4){r=x;g=0;b=c}else{r=c;g=0;b=x}
     const i=N.ix[k];o[i]=(r+m)*255;o[i+1]=(g+m)*255;o[i+2]=(b+m)*255;o[i+3]=N.w[k]*255;
@@ -343,10 +409,11 @@ let blinkAt=-1e9,nextBlink=2500,earAt=[0,0],earSide=0;
 function drawScene(t){
   ctx.setTransform(1,0,0,1,0,0);
   if(IW){SCN.bs=Math.max(W/IW,H/IH);SCN.bx=(W-IW*SCN.bs)*.75;SCN.by=(H-IH*SCN.bs)/2}
+  if(S.bg==='postel'){drawScene2(t);return}
   if(S.bg==='zelena'){ctx.fillStyle='#00b140';ctx.fillRect(0,0,W,H);return}
   if(S.bg==='cerna'){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);return}
   if(!SQ){ctx.fillStyle='#0b0f0a';ctx.fillRect(0,0,W,H);return}
-  const rainbow=S.hue==='duha',hue=rainbow?(t*.03)%360:+S.hue;
+  const rainbow=S.hue==='duha',hue=rainbow?(t*.03)%360:S.hue==='bila'?'bila':+S.hue;
   if(!rainbow&&sceneDirty){buildScene(hue);sceneDirty=false}
   if(rainbow&&t>tintAt){tintAt=t+80;sceneDirty=true;buildScene(hue)}
   const bs=Math.max(W/IW,H/IH),bx=(W-IW*bs)*.75,by=(H-IH*bs)/2;
@@ -395,7 +462,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=36;
+const VERSION=37;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -419,12 +486,12 @@ const rmToggle=()=>{if(S.remote)rmConnect();else{rmDisconnect();RM.state='vypnut
 $('#rmCopy').addEventListener('click',()=>{navigator.clipboard?.writeText(rmLink()).then(()=>{$('#rmCopy').textContent='Odkaz zkopírován'},()=>{});});
 $('#rmNew').addEventListener('click',()=>{RM.code=newCode();if(S.remote)rmConnect();rmUI()});
 const LIM={thin:[.65,1],size:[.5,1.8],mouth:[.5,2.5],expr:[.5,2.5],eye:[.7,1.3],glow:[0,1.5],near:[.08,.4]};
-const ENUM={bg:['loznice','cerna','zelena'],hue:['0','215','105','165','275','315','duha'],mode:['auto','stul','pokoj','volne','hlava'],lips:['rty','kreslena'],hat:Object.keys(HATS),top:Object.keys(TOPS),neck:Object.keys(NECKS)};
+const ENUM={char:['kondomek','tom'],tomHat:['nic','ksilt','santa','parohy','kulich','koruna'],bg:['loznice','postel','cerna','zelena'],hue:['bila','0','215','105','165','275','315','duha'],mode:['auto','stul','pokoj','volne','hlava'],lips:['rty','kreslena'],hat:Object.keys(HATS),top:Object.keys(TOPS),neck:Object.keys(NECKS)};
 const BOOL=['tongueOn','marks','f916','realEyes','voice','wave','edgy','breathe','squirrel','nose','glasses','eggAuto','eggGest'];
 function handleCmd(m){
   if(m.c==='set'){const k=m.k;
     if(LIM[k]){S[k]=clamp(+m.v,LIM[k][0],LIM[k][1])}
-    else if(ENUM[k]&&ENUM[k].includes(String(m.v)))S[k]=String(m.v);
+    else if(ENUM[k]&&ENUM[k].includes(String(m.v))){S[k==='hue'?hueKey():k]=String(m.v);if(k==='char'){stopEgg();if(S.char==='tom'&&S.bg==='loznice')S.bg='postel';else if(S.char==='kondomek'&&S.bg==='postel')S.bg='loznice'}if(k==='bg')stopEgg()}
     else if(BOOL.includes(k))S[k]=!!m.v;else return;
     save();syncAll();if(k==='f916')resize();if(k==='voice'&&S.voice&&video.srcObject)startMic()}
   else if(m.c==='expr')override=PRESETS[m.v]?m.v:null;
@@ -440,7 +507,7 @@ let fpsN=0,fpsV=0,fpsAt=0,stateAt=0,curSt='';
 function pubState(){if(!RM.cl?.connected)return;
   const st={v:VERSION,t:Date.now(),fps:fpsV,calc:delegate,faces:nFaces,safe,calib:!!NEU,calibrating:!!calib,near:+(dnS||0).toFixed(3),st:curSt,
     override,egg:EGG?EGG.n:null,tongue:forceTongue,tcal:!!TON,dbg,mouth:{o:+MOUTH.open.toFixed(2),src:MOUTH.src,v:VOX.vowel,f1:Math.round(VOX.f1),f2:Math.round(VOX.f2)},tongueSeen:!!lastTongue,bright:Math.round(bright),cam:!!frameCv.width,
-    s:Object.fromEntries(['bg','hue','mode','lips','thin','hat','top','neck','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
+    s:Object.fromEntries(['char','tomHat','hue2','bg','hue','mode','lips','thin','hat','top','neck','size','mouth','expr','eye','glow','near',...BOOL].map(k=>[k,S[k]])),errs:RM.errs.slice(-6)};
   try{RM.cl.publish(rmTopic()+'/state',JSON.stringify(st),{retain:false})}catch(e){}}
 function tickRemote(t){fpsN++;if(t>fpsAt){fpsV=fpsN;fpsN=0;fpsAt=t+1000}if(S.remote&&t>stateAt){stateAt=t+1000;pubState()}}
 addEventListener('load',()=>{rmUI();if(S.remote)rmConnect()});
@@ -565,7 +632,7 @@ const avg=pts=>({x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p
 const lerp=(a,b,k)=>a+(b-a)*k;
 const angLerp=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 const MOUTH={open:0,round:0,spread:0,src:'kamera'};
-let EV=[0,0],ER=[1,1],softBad=0,dbg='',badRun=0,faceIdx=0,noVid=0,restarting=false,safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,an=null,abuf=null,floorA=-1,audO=0;
+let BLK=[0,0],EV=[0,0],ER=[1,1],softBad=0,dbg='',badRun=0,faceIdx=0,noVid=0,restarting=false,safe=false,okRun=0,detAt=0,sm=null,face=null,cur=null,seen=0,lastT=-1,an=null,abuf=null,floorA=-1,audO=0;
 
 /* ---------- obličejový rig jako ve VTube Studiu ----------
    1) z bodů obličeje změří parametry (pusa, obočí, natočení) v jednotkách vzdálenosti očí
@@ -597,8 +664,8 @@ function applyOverride(){if(!override)return;const P2=PRESETS[override];if(!P2)r
   for(const k in P2){if(k==='open')PR.open=Math.max(PR.open,P2.open);else PR[k]=lerp(PR[k],P2[k],.35)}
   if('form' in P2&&!('fL' in P2)){PR.fL=lerp(PR.fL,P2.form,.35);PR.fR=lerp(PR.fR,P2.form,.35)}}
 const startCalib=()=>{calib={n:0,sum:{},until:0};$('#calibN').textContent=3;$('#calib').style.display='block'};
-$('#calibBtn').addEventListener('click',()=>{panel.classList.remove('open');startCalib()});
-$('#tongueBtn').addEventListener('click',()=>{panel.classList.remove('open');startTongueCal()});
+$('#calibBtn').addEventListener('click',()=>{closePanel();startCalib()});
+$('#tongueBtn').addEventListener('click',()=>{closePanel();startTongueCal()});
 function measure(r){
   const M=cur.mid,c=Math.cos(-cur.a),sn=Math.sin(-cur.a),d=cur.d;
   const lc=i=>{const q=P(face[i]),x=q.x-M.x,y=q.y-M.y;return{x:(x*c-y*sn)/d,y:(x*sn+y*c)/d}};
@@ -614,7 +681,7 @@ function measure(r){
     shrug:sc('mouthShrugLower'),jawO:sc('jawOpen'),lowD:(sc('mouthLowerDownLeft')+sc('mouthLowerDownRight'))/2,
     browUp:(sc('browInnerUp')+(sc('browOuterUpLeft')+sc('browOuterUpRight'))/2)/2,eyeWide:(sc('eyeWideLeft')+sc('eyeWideRight'))/2,
     mcx:(lc(13).x+lc(14).x)/2,mcy:(lc(13).y+lc(14).y)/2,
-    tg:tongueColor()};
+    tg:tongueColor(),bkL:sc('eyeBlinkLeft'),bkR:sc('eyeBlinkRight')};
 }
 // skutečné rty: vnější a vnitřní obrys v jednotkách vzdálenosti očí
 const LIP_O=[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146];
@@ -640,6 +707,7 @@ function rig(r,t){
     const left=Math.ceil((calib.until-t)/1000);$('#calibN').textContent=Math.max(1,left);
     if(t>calib.until&&calib.n>10){const N={};for(const k in m)N[k]=calib.sum[k]/calib.n;if(neuOK(N)){NEU=N;try{localStorage.setItem('duchNeutral6',JSON.stringify(NEU))}catch(e){}}else{calib.until=t+3000;calib.n=0;calib.sum={};return}calib=null;$('#calib').style.display='none'}}
   if(!NEU){if(!calib)startCalib();return}
+  BLK[0]=lerp(BLK[0],clamp((m.bkL-(NEU.bkL||.05)-.22)/.4,0,1),.6);BLK[1]=lerp(BLK[1],clamp((m.bkR-(NEU.bkR||.05)-.22)/.4,0,1),.6);
   const D=k=>m[k]-NEU[k],ex=S.expr,mg=S.mouth;
   const raw={
     open:0,
@@ -697,7 +765,7 @@ function loop(t){
     // kamera zatím neposílá obraz: scéna a Kondomek běží dál, jen bez tvých očí
     if(!demo){noVid=noVid||t;$('#lost').textContent='Kamera neposílá obraz. Zavři ostatní karty a aplikace, které používají kameru.';$('#lost').style.display=t-noVid>2500?'block':'none';
       if(t-noVid>6000&&!restarting){restarting=true;restartCam().finally(()=>{restarting=false;noVid=0})}}
-    face=null;eggTick(t);eggFace();drawScene(t);drawDiscoUnder();drawGhost(t);drawEggs(t);diag(t);tickRemote(t);return}
+    face=null;eggTick(t);eggFace();drawScene(t);drawNight(t);drawDiscoUnder();if(S.char==='tom')tomDraw(t);else drawGhost(t);drawEggs(t);diag(t);tickRemote(t);return}
   if(noVid){noVid=0;$('#lost').textContent='Nevidím tvůj obličej'}
   fs=Math.max(W/fw,H/fh);fox=(W-fw*fs)/2;foy=(H-fh*fs)/2;
   VM=new DOMMatrix([-fs,0,0,fs,W-fox,foy]);
@@ -765,10 +833,10 @@ function loop(t){
       MOUTH.round=clamp(Math.max(MOUTH.round,VOX.round*VOX.voiced),0,1);MOUTH.spread=VOX.spread*(1-MOUTH.round);MOUTH.src='hlas+kamera'}
     else MOUTH.src='hlas čeká na pohyb rtů'}
   if(EG.face&&'open' in EG.face){MOUTH.open=PR.open;MOUTH.round=0;MOUTH.spread=0;MOUTH.src='scénka'}
-  drawScene(t);drawDiscoUnder();
+  drawScene(t);drawNight(t);drawDiscoUnder();
   if(deskA>.01){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(0,0,0,${.28*deskA})`;ctx.fillRect(0,0,W,H)}
   $('#lost').style.display=!demo&&t-seen>1500?'block':'none';
-  drawGhost(t);drawEggs(t);diag(t);tickRemote(t);
+  if(S.char==='tom')tomDraw(t);else drawGhost(t);drawEggs(t);diag(t);tickRemote(t);
   if(S.marks){ctx.setTransform(1,0,0,1,0,0);ctx.strokeStyle='#ff2bd6';ctx.lineWidth=Math.max(4,W*.012);const L3=W*.12,m3=ctx.lineWidth/2;
     for(const [x,y,dx,dy] of [[m3,m3,1,1],[W-m3,m3,-1,1],[m3,H-m3,1,-1],[W-m3,H-m3,-1,-1]]){ctx.beginPath();ctx.moveTo(x+dx*L3,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*L3);ctx.stroke()}}
 }
@@ -979,6 +1047,19 @@ function place(t){
     ta+=Math.max(-.22,Math.min(.22,w.vx*2.2))+Math.sin(t/260)*.03*(w.vx?1:0);
   }else if(st==='hlava'){tx=sm.mid.x;ty=sm.mid.y;ts=sm.d/SVG_DIST*1.25*S.size}
   else{tx=S.ax*W+off.x;ty=S.ay*H+off.y;ts=W*.44/340*S.size}
+  if(S.char==='tom'){
+    // Tom: zblízka velký vlevo od středu (ať je vidět postel), po pokoji sedí na zemi a přeskakuje mezi místy
+    ta=sm?clamp(angLerp(0,sm.a-SVG_A,1),-.55,.55):0;tomWalk=0;
+    if(st==='stul'){const z=demo?1:Math.min(1.4,Math.max(1,1+(dnS/Math.max(.05,S.near)-1)*1.4));ts=W*.66/800*S.size*z;tx=W*.28+off.x;ty=H*.37+off.y}
+    else if(st==='pokoj'){const w=tWander,d=Math.hypot(w.tx-w.x,w.ty-w.y);
+      if(t<w.wait)w.vx=0;
+      else if(d<.006){w.wait=t+4000+Math.random()*7000;const sp=TSPOTS[Math.random()*TSPOTS.length|0];w.tx=sp[0];w.ty=sp[1];w.vx=0}
+      else{const k=Math.min(1,.16*dt/1000/d),dx=(w.tx-w.x)*k;w.vx=dx/(dt/1000);w.x+=dx;w.y+=(w.ty-w.y)*k}
+      ts=W*.25/800*S.size*(.92+.3*clamp((w.y-.8)/.1,0,1));tomWalk=w.vx?Math.sign(w.vx):0;
+      tx=w.x*W;ty=w.y*H-1676*ts-(w.vx?Math.abs(Math.sin(t/115))*H*.024:0)}
+    else if(st==='hlava'){tx=sm.mid.x;ty=sm.mid.y;ts=sm.d*1.3/218*S.size}
+    else{tx=S.ax*W+off.x;ty=S.ay*H+off.y;ts=W*.42/800*S.size}
+  }
   if(![tx,ty,ts,ta].every(Number.isFinite)){tx=W*.3;ty=H*.42;ts=W*.3/340;ta=0}
   tx=clamp(tx,W*.05,W*.95);ty=clamp(ty,H*.12,H*.85);
   if(EG.dance){tx+=EG.dance.x;ty+=EG.dance.y;ta+=EG.dance.a}
@@ -986,8 +1067,9 @@ function place(t){
   if(!gp||![gp.x,gp.y,gp.s,gp.a].every(Number.isFinite))gp={x:tx,y:ty,s:ts,a:ta};
   const k=1-Math.exp(-dt/(EG.k||(st==='hlava'?60:260)));
   gp.x=lerp(gp.x,tx,k);gp.y=lerp(gp.y,ty,k);gp.s=lerp(gp.s,ts,k);gp.a=angLerp(gp.a,ta,k);
-  deskA=lerp(deskA,st==='stul'?1:0,1-Math.exp(-dt/300));
+  deskA=lerp(deskA,st==='stul'&&S.char!=='tom'?1:0,1-Math.exp(-dt/300));
 }
+const TSPOTS=[[.2,.87],[.44,.81],[.64,.84],[.3,.9],[.52,.88]];let tWander={x:.3,y:.86,tx:.3,ty:.86,wait:0,vx:0},tomWalk=0;
 /* ---------- easter eggy: pusa a obejmutí pro Veverušku, Tomík z poličky, sněžení, diskotéka ---------- */
 // souřadnice obrázku ložnice (941×1672) → plátno
 const SCN={bs:1,bx:0,by:0};
@@ -995,13 +1077,15 @@ const ldImg=s=>{const i=new Image();i.src=s;return i};
 const TOMI={body:ldImg('tom.png?v=34'),tail:ldImg('tom_ocas.png?v=34'),patch:ldImg('tom_police.png?v=34')};
 const IC=(x,y)=>({x:SCN.bx+SCN.bs*x*IW/941,y:SCN.by+SCN.bs*y*IH/1672}),ICs=()=>SCN.bs*IW/941;
 const span=(p,a,b)=>clamp((p-a)/(b-a),0,1),eio=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2,arcU=x=>Math.sin(Math.PI*clamp(x,0,1));
-const EGGS={pusa:{d:15,bed:1,nm:'Pusa pro Veverušku'},objeti:{d:17,bed:1,nm:'Obejmutí'},tom:{d:23,nm:'Tomík z poličky'},snih:{d:20,nm:'Sněžení'},disko:{d:16,nm:'Diskotéka'}};
+const EGGS={pusa:{d:15,bed:1,ch:'kondomek',nm:'Pusa pro Veverušku'},objeti:{d:17,bed:1,ch:'kondomek',nm:'Obejmutí'},tom:{d:23,ch:'kondomek',nm:'Tomík z poličky'},
+  vyti:{d:16,ch:'tom',nm:'Vytí na měsíc'},pamlsek:{d:12,ch:'tom',nm:'Pamlsek'},ocas:{d:10,ch:'tom',nm:'Honička ocasu'},postel:{d:14,bg2:1,nm:'Pusa v posteli'},
+  snih:{d:20,nm:'Sněžení'},disko:{d:16,nm:'Diskotéka'}};
 const EG={},EGP={};
 let EGG=null,eggNext=0,puckAt=0,eggCool=0,PARTS=[],SNOW=[],KH=null,KM=null,KF=null,KC=null,KB=null,KS=1,TH=null;
-const eggOk=n=>!!EGGS[n]&&(!EGGS[n].bed||(S.bg==='loznice'&&!!SQ));
+const eggOk=n=>{const E=EGGS[n];return !!E&&(!E.ch||E.ch===S.char)&&(!E.bed||(S.bg==='loznice'&&!!SQ))&&(!E.bg2||(S.bg==='postel'&&BG2.ok))};
 function startEgg(n){
   if(!EGGS[n])return;
-  if(!eggOk(n)){logErr('Scénka „'+EGGS[n].nm+'“ jde jen s pozadím Ložnice');return}
+  if(!eggOk(n)){logErr('Scénka „'+EGGS[n].nm+'“ teď nejde: patří k jiné postavě nebo pozadí');return}
   const t=performance.now();
   EGG={n,t0:t,d:EGGS[n].d*1000,from:gp&&[gp.x,gp.y,gp.s,gp.a].every(Number.isFinite)?{...gp}:null,fired:{},hn:0};
   PARTS=[];SNOW=[];eggCool=t+30000;
@@ -1155,7 +1239,72 @@ const EGF={
     say('k','Mňam, vločka!',p,7.2,9);
     say('k','Brrr!',p,15.2,16.8);
   },
-  // disko koule, barevná světla a Kondomek tančí
+  // Tom vyje na měsíc: setmí se, vyjde měsíc, Tom zakloní hlavu a vyje; z postele ho okřiknou
+  vyti(p){
+    EG.night=span(p,0,2)*(1-span(p,13.5,16));EG.moon=eio(span(p,.6,3))*(1-eio(span(p,13,15.5)));
+    if(p>.4&&p<13.4){const f={hy:.6,yaw:.3,hp:p<3.4?-.45:-1.15,pitch:-.6,tongue:0};
+      if(p>=3.4&&p<4.2)Object.assign(f,{bLi:.8,bRi:.8,bLo:.8,bRo:.8});
+      if(p>=4.2&&p<10)f.open=.62+Math.sin(p*9)*.05;
+      else f.open=0;
+      if(p>=11&&p<13.4)Object.assign(f,{bLi:.7,bRi:.7,bLo:-.2,bRo:-.2,hp:.1,hy:-.4});
+      EG.face=f}
+    EG.headRoll=(p>=3.6&&p<10.2?.16:0)*span(p,3.6,4.2)*(1-span(p,9.8,10.2));
+    EG.eyes=p>=4.3&&p<10?'happy':null;
+    EG.earPerk=p>1.6&&p<4.2?1:p>=11&&p<13.4?-.7:0;
+    EG.howl=p>=4.3&&p<10?1:0;
+    if(p>=4.3&&p<10)say('k','A'+'u'.repeat(Math.min(12,3+Math.floor((p-4.3)*2.2)))+'!',p,4.3,10);
+    if(S.bg==='postel'&&BG2.ok)say('b','Tome, ticho!',p,10.3,12.4);
+    say('k','Haf?',p,12.3,13.6);
+  },
+  // pamlsek spadne shora, Tom ho chňapne, chroupe a prosí o další
+  pamlsek(p){
+    const M=KM||{x:W*.5,y:H*.45},F=KF||M;
+    if(p<2.6){const u=span(p,.3,2.6),e=u*u;EG.treat={x:lerp(W*.62,M.x,e),y:lerp(-W*.1,M.y,e),a:p*7}}
+    const T=EG.treat||M;
+    const f={...smile(.3)};
+    if(p<2.7){f.hy=clamp((T.x-F.x)/(W*.25),-1,1);f.hp=clamp((T.y-F.y)/(H*.2),-1,.6);f.open=p>1.9?.85:0}
+    if(p>=2.7&&p<6.1){f.open=.28*Math.abs(Math.sin(p*13));f.hy=0;f.hp=0}
+    if(p>=6.2&&p<7.6){f.open=.18;f.tongue=.55*Math.abs(Math.sin((p-6.2)*4.5))}
+    if(p>=7.8&&p<10.4)Object.assign(f,{bLi:.95,bRi:.95,bLo:.05,bRo:.05,open:0,hp:.25});
+    if(p<10.6)EG.face=f;
+    EG.earPerk=p<2.7?1:p>=7.8&&p<10.4?-.5:0;
+    EG.wag=p>2.6&&p<10.5?1:0;
+    EG.eyes=p>=3&&p<5.6?'happy':null;
+    if(p>=2.7&&p<6&&p>EGG.hn){EGG.hn=p+.35;burst('crumb',M.x,M.y,3,.9)}
+    say('k','Chňap!',p,2.6,3.6);
+    say('k','Mňam mňam!',p,3.8,5.8);
+    say('k','Ještě jeden?',p,8,10.4);
+  },
+  // honička ocasu: Tom se dvakrát zatočí a pak se mu točí hlava
+  ocas(p){
+    const e=eio(span(p,1,5.6));
+    EG.flip=p>1&&p<5.6?Math.cos(e*Math.PI*4):1;
+    if(p>1&&p<5.6)EG.dance={x:0,y:-arcU((e*4)%1)*H*.025,a:0};
+    if(p<1.1)EG.face={hy:-1,hp:.35,yaw:-.5,pitch:.3};
+    EG.earPerk=p<1.1?1:0;EG.wag=p<6?1.2:0;
+    if(p>=5.8&&p<9.2){EG.dizzy=1;EG.headRoll=Math.sin(p*5)*.12;EG.face={hy:Math.sin(p*3)*.4}}
+    say('k','Kde je ten ocas?!',p,.2,1.6);
+    say('k','Točí se mi hlava…',p,6,9);
+  },
+  // Kondomek a Veveruška se v posteli políbí, postava se uhne stranou a kouká
+  postel(p){
+    const tomC=S.char==='tom';
+    if(p<12.5){EG.pose=tomC?{x:W*.17,y:H*.6,s:W*.2/800,a:0}:{x:W*.17,y:H*.5,s:W*.2/340,a:0};EG.k=600}else{EG.pose=null;EG.k=900}
+    EG.bedLean=eio(span(p,.8,2.6))*(1-eio(span(p,4.8,6.2)));
+    EG.kClose=span(p,1.6,2.2)*(1-span(p,5.2,5.6));
+    EG.kPucker=span(p,1.8,2.4)*(1-span(p,4.8,5.2));
+    EG.vClose=span(p,2.5,3)*(1-span(p,6,6.5));
+    EG.vBlush=span(p,2.6,3.4)*(1-span(p,11,13));
+    const C=IC2(B2.vCheek[0].x,B2.vCheek[0].y);
+    if(once('h1',p,2.7))burst('heart',C.x,C.y,8);
+    if(once('h2',p,3.5))burst('heart',C.x,C.y,5);
+    if(p>6.5&&p<9.5&&p>EGG.hn){EGG.hn=p+.45;const A=IC2(760,640);burst('heart',A.x,A.y,1,.5)}
+    say('b','Mwah!',p,2.7,4.6);
+    if(p>.4&&p<12.5)EG.face={hy:.9,yaw:.4,...smile(.45)};
+    if(tomC){say('k','Fuj, pusinky!',p,6.6,9.2);if(p>6.6&&p<9.2)EG.face={...EG.face,tongue:.6,open:.3}}
+    else{say('k','Hihi!',p,6.6,8.6);EG.blush=span(p,6,6.5)*(1-span(p,10,12))}
+  },
+  // disko koule, barevná světla a postava tančí
   disko(p,t){
     EG.disco=span(p,0,1.5)*(1-span(p,14,16));
     EG.ball=eio(span(p,0,2.5))*(1-eio(span(p,13.5,15.5)));
@@ -1172,12 +1321,269 @@ const EGF={
 // kam Tom skočí, aby olízl Kondomka (pusa psa na jeho tváři)
 function lickTarget(h){const C=KC||{x:W*.45,y:H*.4};return{x:C.x+h*.03,y:C.y+h*.66}}
 
+/* ---------- pozadí 2: postel s Kondomkem a Veveruškou, bílé neony jdou přebarvit ---------- */
+const BG2={img:ldImg('pozadi2.jpg?v=37'),mask:ldImg('pozadi2_neon.png?v=37'),k:ldImg('postel_k.png?v=37'),plate:ldImg('postel_plate.png?v=37'),ok:false,N:null,cv:null,tint:null,td:null,dirty:true,at:0};
+// body v obrázku (941×1670)
+const B2={kEyes:[{x:543,y:671,rx:28,ry:11},{x:616,y:668,rx:23,ry:11}],vEyes:[{x:690,y:727,rx:15,ry:13},{x:750,y:714,rx:20,ry:15}],
+  kHead:{x0:414,y0:480,pv:{x:540,y:790}},kMouth:{x:584,y:713},kTop:{x:540,y:500},vTop:{x:760,y:560},vCheek:[{x:684,y:757},{x:772,y:752}],vMouth:{x:735,y:770}};
+function prepBG2(){
+  const I=BG2.img,Mk=BG2.mask;if(!I.naturalWidth||!Mk.naturalWidth)return;
+  const w=I.naturalWidth,h=I.naturalHeight,[c,g]=mk();c.width=w;c.height=h;g.drawImage(I,0,0);const d=g.getImageData(0,0,w,h).data;
+  const [mc,mg]=mk();mc.width=w;mc.height=h;mg.drawImage(Mk,0,0,w,h);const m=mg.getImageData(0,0,w,h).data;
+  const ix=[],v=[],wt=[],rgb=[];
+  for(let i=0;i<d.length;i+=4){const a=m[i]/255;if(a>.01){ix.push(i);wt.push(a);v.push(Math.max(d[i],d[i+1],d[i+2])/255);rgb.push(d[i],d[i+1],d[i+2])}}
+  BG2.N={ix:Uint32Array.from(ix),v:Float32Array.from(v),w:Float32Array.from(wt),rgb:Uint8Array.from(rgb)};
+  [BG2.cv]=mk();BG2.cv.width=w;BG2.cv.height=h;[BG2.tint]=mk();BG2.tint.width=w;BG2.tint.height=h;BG2.W=w;BG2.H=h;BG2.ok=true;BG2.dirty=true;
+}
+BG2.img.onload=BG2.mask.onload=prepBG2;
+const hsvRgb=(h,s,v)=>{h=((h%360)+360)%360/60;const c=v*s,x=c*(1-Math.abs(h%2-1)),m=v-c,j=h|0;
+  const [r,g,b]=j===0?[c,x,0]:j===1?[x,c,0]:j===2?[0,c,x]:j===3?[0,x,c]:j===4?[x,0,c]:[c,0,x];return[(r+m)*255,(g+m)*255,(b+m)*255]};
+// odstín neonů: bílá, nebo barva (hodnota je posun od zelené, stejně jako u první ložnice)
+function buildBG2(hue){
+  const N=BG2.N,t=BG2.tint.getContext('2d');if(!BG2.td)BG2.td=t.createImageData(BG2.W,BG2.H);const o=BG2.td.data;
+  const white=hue==='bila',H2=120+(+hue||0);
+  for(let k=0;k<N.ix.length;k++){const i=N.ix[k],vv=N.v[k];let r,g,b;
+    if(white){r=N.rgb[k*3];g=N.rgb[k*3+1];b=N.rgb[k*3+2]}
+    else{const core=ss(.86,1,vv);[r,g,b]=hsvRgb(H2,.88*(1-core*.6),vv)}
+    o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=N.w[k]*255}
+  t.putImageData(BG2.td,0,0);
+  const g=BG2.cv.getContext('2d');g.clearRect(0,0,BG2.W,BG2.H);g.drawImage(BG2.img,0,0);g.drawImage(BG2.tint,0,0)}
+const BL2={at:[-1e9,-1e9],next:[1800,2600]};
+// souřadnice pozadí 2 → plátno
+const SC2={bs:1,bx:0,by:0};
+const IC2=(x,y)=>({x:SC2.bx+SC2.bs*x,y:SC2.by+SC2.bs*y});
+function drawScene2(t){
+  if(!BG2.ok){ctx.fillStyle='#0b0f0a';ctx.fillRect(0,0,W,H);return}
+  const hue=S.hue2||'bila',rainbow=hue==='duha';
+  if(rainbow){if(t>BG2.at){BG2.at=t+90;buildBG2(String((t*.03)%360))}}
+  else if(BG2.dirty||BG2.hue!==hue){buildBG2(hue);BG2.dirty=false;BG2.hue=hue}
+  const bs=Math.max(W/BG2.W,H/BG2.H),bx=(W-BG2.W*bs)*.5,by=(H-BG2.H*bs)/2;SC2.bs=bs;SC2.bx=bx;SC2.by=by;
+  ctx.setTransform(bs,0,0,bs,bx,by);ctx.drawImage(BG2.cv,0,0);
+  const br=S.glow*(S.breathe?.55+.45*Math.sin(t*.0016):1);
+  if(br>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,br*.55);ctx.drawImage(BG2.tint,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+  // Kondomek v posteli: při pusince se nakloní k Veverušce
+  const ln=EG.bedLean||0;
+  if(ln>.002&&BG2.k.naturalWidth&&BG2.plate.naturalWidth){const K=B2.kHead;ctx.drawImage(BG2.plate,K.x0,K.y0);
+    ctx.save();ctx.translate(K.pv.x+14*ln,K.pv.y+1*ln);ctx.rotate(.105*ln);ctx.translate(-K.pv.x,-K.pv.y);ctx.drawImage(BG2.k,K.x0,K.y0);bedFace(t,ln);ctx.restore()}
+  else bedFace(t,0);
+  // Veveruška: mrkání, zavřené oči, ruměnec
+  for(let w=0;w<2;w++)if(t>BL2.next[w]){BL2.at[w]=t;BL2.next[w]=t+2600+Math.random()*4200}
+  const vb=(t-BL2.at[1])/200,vClose=Math.max(vb>=0&&vb<1?Math.sin(vb*Math.PI):0,EG.vClose||0);
+  if(vClose>.02)for(const e of B2.vEyes)lid(e,vClose,'#d9702a','#f08a3a','#2a1206');
+  if(EG.vBlush>.02)for(const c of B2.vCheek){const g=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,24);g.addColorStop(0,`rgba(255,70,110,${.5*EG.vBlush})`);g.addColorStop(1,'rgba(255,70,110,0)');ctx.fillStyle=g;ctx.fillRect(c.x-24,c.y-24,48,48)}
+  ctx.setTransform(1,0,0,1,0,0);
+}
+// víčko přes oko postavy v pozadí
+function lid(e,f,top,bot,line){ctx.save();ctx.translate(e.x,e.y);ctx.beginPath();ctx.ellipse(0,0,e.rx+2,e.ry+3,0,0,7);ctx.clip();
+  const t0=-e.ry-4,cl=e.ry*.85,ly=t0+(cl-t0)*f;const g=ctx.createLinearGradient(0,t0,0,cl);g.addColorStop(0,top);g.addColorStop(1,bot);
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-e.rx-4,t0);ctx.lineTo(e.rx+4,t0);ctx.lineTo(e.rx+4,ly-2*f);ctx.quadraticCurveTo(0,ly+4*f,-e.rx-4,ly-2*f);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=line;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-e.rx+1,ly-2*f);ctx.quadraticCurveTo(0,ly+4*f,e.rx-1,ly-2*f);ctx.stroke();ctx.restore()}
+// Kondomkův obličej v posteli: mrkání, při pusince zavřené oči a našpulená pusa
+function bedFace(t,ln){
+  const kb=(t-BL2.at[0])/200,kClose=Math.max(kb>=0&&kb<1?Math.sin(kb*Math.PI):0,EG.kClose||0);
+  if(kClose>.02)for(const e of B2.kEyes)lid(e,kClose,'#b9dc1c','#d8ef2c','#2b3a06');
+  const pk=EG.kPucker||0;
+  if(pk>.02){const M=B2.kMouth;ctx.save();ctx.globalAlpha=pk;
+    const g=ctx.createRadialGradient(M.x,M.y,0,M.x,M.y,46);g.addColorStop(0,'#dcef1a');g.addColorStop(.7,'#d6ee14');g.addColorStop(1,'rgba(214,238,20,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(M.x,M.y,46,20,0,0,7);ctx.fill();
+    ctx.fillStyle='#3a1a10';ctx.beginPath();ctx.ellipse(M.x+8,M.y,7,9,0,0,7);ctx.fill();
+    ctx.strokeStyle='#2b3a06';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(M.x+8,M.y,9.5,11.5,0,0,7);ctx.stroke();ctx.restore()}
+}
+// noc a měsíc (Tom vyje)
+function drawNight(t){
+  const n=EG.night||0;if(n<=0)return;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(6,10,34,${.5*n})`;ctx.fillRect(0,0,W,H);
+  const u=EG.moon||0;if(u<=0)return;
+  const r=W*.065,mx=W*.88,my=H*.045+(1-u)*H*.1;
+  ctx.save();ctx.globalAlpha=u;
+  for(let i=0;i<26;i++){const x=(Math.sin(i*91.7)*.5+.5)*W,y=(Math.sin(i*37.3)*.5+.5)*H*.38,tw=.4+.6*Math.abs(Math.sin(t*.002+i));ctx.fillStyle=`rgba(255,255,240,${.7*tw})`;starPath(ctx,x,y,W*.006*(1+tw*.6),t*.0004+i);ctx.fill()}
+  const g=ctx.createRadialGradient(mx,my,r*.6,mx,my,r*3.2);g.addColorStop(0,'rgba(255,248,210,.45)');g.addColorStop(1,'rgba(255,248,210,0)');ctx.fillStyle=g;ctx.fillRect(mx-r*3.2,my-r*3.2,r*6.4,r*6.4);
+  const g2=ctx.createRadialGradient(mx-r*.3,my-r*.3,r*.1,mx,my,r);g2.addColorStop(0,'#fffbe8');g2.addColorStop(1,'#efe2a8');ctx.fillStyle=g2;ctx.beginPath();ctx.arc(mx,my,r,0,7);ctx.fill();
+  ctx.fillStyle='rgba(190,170,110,.35)';for(const [x,y,s] of [[-.3,-.2,.22],[.25,.15,.16],[-.05,.4,.12],[.35,-.35,.1]]){ctx.beginPath();ctx.arc(mx+x*r,my+y*r,s*r,0,7);ctx.fill()}
+  ctx.restore()}
+/* ---------- Tom: druhá postava. Malovaný pes ohýbaný sítí ve WebGL (hlava, uši, obočí, čelist, ocas, tlapka) ---------- */
+const TOMA=ldImg('tom_atlas.webp?v=37');
+const TWD=1580,THD=1940,TST=16,TATL=2048;
+// body v obrázku Toma (px)
+const TP={eyeL:{x:1050,y:260},eyeR:{x:1268,y:268},mid:{x:1159,y:264},mouth:{x:1150,y:522},neck:{x:1150,y:730},top:{x:1158,y:70},
+  earL:{x:965,y:190},earR:{x:1345,y:185},tail:{x:560,y:1670},elbow:{x:1350,y:1272},browL:{x:1045,y:214},browR:{x:1272,y:222},cheek:{x:1290,y:420}};
+const TPOLY={
+  head:[[690,250],[720,170],[790,110],[880,65],[990,32],[1110,18],[1220,20],[1330,40],[1430,80],[1510,140],[1560,230],[1575,350],[1565,480],[1540,580],[1495,630],[1430,620],[1385,575],[1330,610],[1300,690],[1220,745],[1080,745],[1010,690],[970,615],[905,610],[820,620],[745,570],[700,470],[688,360]],
+  earL:[[960,150],[1000,200],[1005,320],[985,450],[965,560],[915,615],[830,615],[760,545],[730,420],[745,280],[800,190],[880,150]],
+  earR:[[1340,150],[1430,150],[1515,210],[1560,330],[1560,470],[1535,590],[1480,630],[1420,615],[1380,560],[1355,430],[1340,300]],
+  tail:[[30,1090],[650,1090],[680,1560],[640,1790],[160,1820],[30,1720]]};
+function sdPoly(px,py,P){let d=1e18,ins=false;
+  for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],yi=P[i][1],xj=P[j][0],yj=P[j][1];
+    if(((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi)+xi))ins=!ins;
+    const ex=xj-xi,ey=yj-yi,u=clamp(((px-xi)*ex+(py-yi)*ey)/(ex*ex+ey*ey),0,1),dx=px-xi-u*ex,dy=py-yi-u*ey;d=Math.min(d,dx*dx+dy*dy)}
+  d=Math.sqrt(d);return ins?-d:d}
+const wPoly=(x,y,P,f)=>ss(-f,f,-sdPoly(x,y,P)),wEll=(x,y,c,rx,ry,f)=>ss(-f,f,-(Math.hypot((x-c.x)/rx,(y-c.y)/ry)-1)*Math.min(rx,ry));
+const rotP=(x,y,c,a)=>{const s=Math.sin(a),k=Math.cos(a),dx=x-c.x,dy=y-c.y;return[c.x+dx*k-dy*s,c.y+dx*s+dy*k]};
+// váhy bodů sítě pro jednotlivé části těla
+const NW=9;
+function tWeights(x,y){
+  const wt=wPoly(x,y,TPOLY.tail,30)*Math.pow(clamp(Math.hypot(x-TP.tail.x,y-TP.tail.y)/430,0,1),1.2);
+  return[wPoly(x,y,TPOLY.head,32),wEll(x,y,{x:1158,y:390},210,300,120),wPoly(x,y,TPOLY.earL,24),wPoly(x,y,TPOLY.earR,24),
+    wEll(x,y,TP.browL,70,30,18),wEll(x,y,TP.browR,70,30,18),wEll(x,y,{x:1150,y:560},150,80,35),wt,wEll(x,y,{x:1150,y:1250},380,420,150)]}
+// deformace bodu podle stavu o
+function tDef(x,y,w,o){
+  let X=x,Y=y;
+  if(w[7]>.001)[X,Y]=rotP(X,Y,TP.tail,o.tail*w[7]);
+  if(w[8]>.001){Y=THD+(Y-THD)*(1+o.br*w[8]);X=1150+(X-1150)*(1+o.br*.6*w[8])}
+  if(w[2]>.001)[X,Y]=rotP(X,Y,TP.earL,o.eL*w[2]);
+  if(w[3]>.001)[X,Y]=rotP(X,Y,TP.earR,o.eR*w[3]);
+  if(w[4]>.001){Y-=o.bL*w[4]*16;[X,Y]=rotP(X,Y,TP.browL,o.tL*w[4])}
+  if(w[5]>.001){Y-=o.bR*w[5]*16;[X,Y]=rotP(X,Y,TP.browR,o.tR*w[5])}
+  if(w[6]>.001)Y+=o.drop*.3*w[6];
+  if(w[1]>.001){X+=o.fx*w[1];Y+=o.fy*w[1]}
+  if(w[0]>.001){const dx=(X-TP.neck.x)*o.sqx,dy=(Y-TP.neck.y)*o.sqy;
+    const hx=TP.neck.x+dx*o.c-dy*o.s+o.hx,hy=TP.neck.y+dx*o.s+dy*o.c+o.hy;X+=(hx-X)*w[0];Y+=(hy-Y)*w[0]}
+  return[X,Y]}
+// sítě: hlavní obrázek, vousy (čelist), přední tlapka
+function tGrid(x0,y0,x1,y1,u0,v0){const nx=Math.ceil((x1-x0)/TST)+1,ny=Math.ceil((y1-y0)/TST)+1,n=nx*ny;
+  const base=new Float32Array(n*2),uv=new Float32Array(n*2),W8=new Float32Array(n*NW),idx=new Uint16Array((nx-1)*(ny-1)*6);let k=0;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=Math.min(x1,x0+i*TST),y=Math.min(y1,y0+j*TST),q=j*nx+i;base[q*2]=x;base[q*2+1]=y;uv[q*2]=(u0+x-x0)/TATL;uv[q*2+1]=(v0+y-y0)/TATL;
+    const w=tWeights(x,y);for(let c=0;c<NW;c++)W8[q*NW+c]=w[c]}
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;idx.set([a,b,c,b,d,c],k);k+=6}
+  return{n,base,uv,W8,idx,pos:new Float32Array(n*2)}}
+const TG={main:null,beard:null,paw:null,gl:null,cv:null,ok:false,fail:false,o:null};
+function tomInit(){
+  if(TG.ok||TG.fail||!TOMA.naturalWidth)return TG.ok;
+  try{
+    TG.main=tGrid(0,0,TWD,THD,0,0);TG.beard=tGrid(1036,506,1268,712,1600,0);TG.paw=tGrid(1228,1240,1510,1812,1600,230);
+    const c=document.createElement('canvas'),gl=c.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:true});
+    if(!gl)throw new Error('WebGL není');
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+    const pr=gl.createProgram();
+    gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec2 u;uniform mat3 M;varying vec2 v;void main(){vec3 q=M*vec3(p,1.);gl_Position=vec4(q.xy,0.,1.);v=u;}'));
+    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D T;void main(){gl_FragColor=texture2D(T,v);}'));
+    gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error('program');
+    gl.useProgram(pr);
+    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,TOMA);gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    for(const G of [TG.main,TG.beard,TG.paw]){G.pb=gl.createBuffer();G.ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,G.ub);gl.bufferData(gl.ARRAY_BUFFER,G.uv,gl.STATIC_DRAW);
+      G.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,G.idx,gl.STATIC_DRAW)}
+    TG.ap=gl.getAttribLocation(pr,'p');TG.au=gl.getAttribLocation(pr,'u');TG.uM=gl.getUniformLocation(pr,'M');
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    TG.gl=gl;TG.cv=c;TG.ok=true;
+    c.addEventListener('webglcontextlost',e=>{e.preventDefault();TG.ok=false;TG.fail=true;logErr('Tom: WebGL se ztratil, kreslím jednodušeji')});
+  }catch(e){TG.fail=true;logErr('Tom: '+e.message+' – kreslím jednodušeji')}
+  return TG.ok}
+// stav Toma z výrazu (PR), hlasu (MOUTH) a scének (EG)
+const TS={eL:0,eR:0,eLv:0,eRv:0,prevA:0,blinkAt:-1e9,nextBlink:2000,wagA:0,tongue:0};
+function tomState(t,dt){
+  const hy=clamp((PR.hy||0)+tomWalk*.8,-1.5,1.5),hp=clamp(PR.hp||0,-1.2,1.2),form=PR.form||0,surp=Math.max(0,PR.surp||0,((PR.bLi||0)+(PR.bRi||0))/2-.3);
+  const roll=(gp?gp.a*.8:0)+(EG.headRoll||0),da=roll-TS.prevA;TS.prevA=roll;
+  // uši: výraz (překvapení nahoru, smutek dolů, úsměv dozadu) + setrvačnost při pohybu hlavy
+  const sad=Math.max(0,((PR.bLi||0)+(PR.bRi||0))/2-Math.max(PR.bLo||0,PR.bRo||0)-.15);
+  const perk=clamp(surp*.9+(EG.earPerk||0),0,1.2)-sad*.6-Math.max(0,form)*.15;
+  const tgL=.2*perk+Math.sin(t*.0011)*.012,tgR=-.2*perk-Math.sin(t*.0013)*.012;
+  for(const [k,v,tg] of [['eL','eLv',tgL],['eR','eRv',tgR]]){TS[v]+=((tg-TS[k])*.06-TS[v]*.18)-da*.9;TS[k]+=TS[v]}
+  const bL=clamp(((PR.bLi||0)+(PR.bLo||0))/2,-1,1.2),bR=clamp(((PR.bRi||0)+(PR.bRo||0))/2,-1,1.2);
+  const drop=clamp(MOUTH.open||0,0,1)*72;
+  // ocas: v klidu líně, při úsměvu a radosti rychle
+  const happy=clamp(Math.max(form,0)*1.4+(EG.wag||0),0,1.5),wf=1.1+happy*2.2,wa=.05+happy*.18;
+  TS.wagA+=dt/1000*Math.PI*2*wf;
+  // tlapka: mávání
+  let paw=0;
+  if(EG.wave)paw=1;else if(S.wave){const ph=(t/1000)%14;if(ph<2.8)paw=Math.sin(ph/2.8*Math.PI)}
+  TS.pawE=lerp(TS.pawE||0,paw,.12);
+  const pawA=-2.25*eio(clamp(TS.pawE,0,1))+(TS.pawE>.6?Math.sin(t*.012)*.22*TS.pawE:0);
+  const ha=roll;
+  TS.o={hx:hy*44,hy:hp*26,sqx:1-.07*Math.abs(hy),sqy:1-.05*Math.abs(hp),c:Math.cos(ha),s:Math.sin(ha),fx:hy*34,fy:hp*30,
+    eL:TS.eL,eR:TS.eR,bL,bR,tL:clamp(((PR.bLo||0)-(PR.bLi||0))*.22,-.3,.3),tR:-clamp(((PR.bRo||0)-(PR.bRi||0))*.22,-.3,.3),
+    drop,tail:Math.sin(TS.wagA)*wa+(EG.tailA||0),br:.006*Math.sin(t*.0024),pawA};
+  return TS.o}
+// převod obrázek Toma → plátno
+function tomView(){const s=gp.s,fl=EG.flip??1,ba=gp.a*.2;
+  return new DOMMatrix().translateSelf(gp.x,gp.y).rotateSelf(ba*180/Math.PI).scaleSelf(s*fl,s).translateSelf(-TP.mid.x,-TP.mid.y)}
+function tomDraw(t){
+  place(t);if(!gp)return;
+  const dt=Math.min(100,t-(tomDraw.last||t));tomDraw.last=t;
+  const o=tomState(t,dt),V=tomView(),hw=TP.mid;
+  const P=(x,y,w)=>{const [X,Y]=tDef(x,y,w||tWeights(x,y),o);return V.transformPoint({x:X,y:Y})};
+  if(tomInit()){
+    const gl=TG.gl,c=TG.cv;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+    gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    // matice obrázek → clip
+    const m=V,M=new Float32Array([m.a*2/W,-m.b*2/H,0,m.c*2/W,-m.d*2/H,0,m.e*2/W-1,1-m.f*2/H,1]);
+    gl.uniformMatrix3fv(TG.uM,false,M);
+    const draw=(G,fn)=>{const B=G.base,Wt=G.W8,Q=G.pos;for(let q=0;q<G.n;q++){const r=fn(B[q*2],B[q*2+1],Wt.subarray(q*NW,q*NW+NW));Q[q*2]=r[0];Q[q*2+1]=r[1]}
+      gl.bindBuffer(gl.ARRAY_BUFFER,G.pb);gl.bufferData(gl.ARRAY_BUFFER,Q,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(TG.ap);gl.vertexAttribPointer(TG.ap,2,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,G.ub);gl.enableVertexAttribArray(TG.au);gl.vertexAttribPointer(TG.au,2,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G.ib);gl.drawElements(gl.TRIANGLES,G.idx.length,gl.UNSIGNED_SHORT,0)};
+    draw(TG.main,(x,y,w)=>tDef(x,y,w,o));
+    const jw=[1,0,0,0,0,0,0,0,0];
+    draw(TG.beard,(x,y,w)=>{const [X,Y]=rotP(x,y+o.drop,TP.mouth,(PR.mx||0)*.05);jw[1]=w[1];return tDef(X,Y,jw,o)});
+    draw(TG.paw,(x,y)=>rotP(x,y,TP.elbow,o.pawA));
+    ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(c,0,0);
+  }else if(TOMA.naturalWidth){
+    // náhradní kreslení bez WebGL: obrázek se jen natáčí
+    ctx.save();ctx.setTransform(V);ctx.drawImage(TOMA,0,0,TWD,THD,0,0,TWD,THD);
+    ctx.drawImage(TOMA,1600,0,232,206,1036,506+o.drop,232,206);ctx.drawImage(TOMA,1600,230,282,572,1228,1240,282,572);ctx.restore();
+  }else return;
+  // kotvy pro bubliny a scénky
+  const eL=P(TP.eyeL.x,TP.eyeL.y),eR=P(TP.eyeR.x,TP.eyeR.y);
+  KF=P(TP.mid.x,TP.mid.y);KM=P(TP.mouth.x,TP.mouth.y+o.drop*.6);KC=P(TP.cheek.x,TP.cheek.y);KH=P(TP.top.x,TP.top.y-40);KS=gp.s;KB=null;
+  const ang=Math.atan2(eR.y-eL.y,eR.x-eL.x),dT=Math.hypot(eR.x-eL.x,eR.y-eL.y),es=S.eye||1;
+  // oči: skutečné, nebo Tomovy s mrkáním / šťastně zavřené / srdíčka
+  const fur='#1b1a1c';
+  const blinkAuto=()=>{if(t>TS.nextBlink){TS.blinkAt=t;TS.nextBlink=t+2500+Math.random()*3500}const b=(t-TS.blinkAt)/170;return b>=0&&b<1?Math.sin(b*Math.PI):0};
+  const autoB=(!face||demo)?blinkAuto():0;
+  for(let i=0;i<2;i++){const E=i?eR:eL,r=27*gp.s*es;
+    if(EG.eyes==='happy'){ctx.save();ctx.translate(E.x,E.y);ctx.rotate(ang);ctx.fillStyle=fur;ctx.beginPath();ctx.ellipse(0,0,r*1.18,r*1.12,0,0,7);ctx.fill();
+      ctx.strokeStyle='#8c8a86';ctx.lineWidth=Math.max(2,r*.16);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-r*.9,r*.15);ctx.quadraticCurveTo(0,-r*.75,r*.9,r*.15);ctx.stroke();ctx.restore();continue}
+    if(EG.eyes==='heart'){ctx.save();const s=1+.12*Math.sin(t/110);heartPath(ctx,E.x,E.y,r*1.25*s);ctx.fillStyle='#ff3f6c';ctx.fill();ctx.restore();continue}
+    const v=(S.realEyes&&safe&&face&&cur&&cur.e&&t-detAt<500)?EV[i]:0;
+    if(v>.02)tomRealEye(i,E,ang,dT,r,v);
+    // víčka (mrknutí), když nejsou skutečné oči
+    const bl=v>.5?0:Math.max(autoB,BLK[i]);
+    if(bl>.05){ctx.save();ctx.translate(E.x,E.y);ctx.rotate(ang);ctx.beginPath();ctx.ellipse(0,0,r*1.15,r*1.1,0,0,7);ctx.clip();
+      const ly=-r*1.1+bl*r*2.1;const g=ctx.createLinearGradient(0,-r,0,ly);g.addColorStop(0,'#141315');g.addColorStop(1,'#2a292b');ctx.fillStyle=g;
+      ctx.beginPath();ctx.moveTo(-r*1.3,-r*1.3);ctx.lineTo(r*1.3,-r*1.3);ctx.lineTo(r*1.3,ly);ctx.quadraticCurveTo(0,ly+r*.35*bl,-r*1.3,ly);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(120,118,114,.8)';ctx.lineWidth=Math.max(1.5,r*.08);ctx.beginPath();ctx.moveTo(-r*1.05,ly);ctx.quadraticCurveTo(0,ly+r*.35*bl,r*1.05,ly);ctx.stroke();ctx.restore()}
+  }
+  // jazyk: vyplazený, při smíchu a v scénkách
+  const tq=(S.tongueOn||forceTongue||EG.face?.tongue)?(PR.tongue||0):0;
+  TS.tongue=lerp(TS.tongue,Math.max(tq,(EG.pant||0),PR.form>.75&&(MOUTH.open||0)>.25?.45:0),.25);
+  if(TS.tongue>.03){const M0=P(TP.mouth.x,TP.mouth.y+o.drop*.35);ctx.save();ctx.translate(M0.x,M0.y);ctx.rotate(ang);ctx.scale(gp.s,gp.s);
+    const w=44,L=20+TS.tongue*120;
+    const g=ctx.createLinearGradient(0,0,0,L);g.addColorStop(0,'#9c3448');g.addColorStop(.35,'#df7083');g.addColorStop(1,'#f59cab');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-w*.75,0);ctx.bezierCurveTo(-w*.95,L*.55,-w*.85,L,0,L);ctx.bezierCurveTo(w*.85,L,w*.95,L*.55,w*.75,0);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(150,45,65,.5)';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,L*.12);ctx.lineTo(0,L*.72);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(-w*.35,L*.6,w*.16,L*.12,-.3,0,7);ctx.fill();ctx.restore()}
+  // čepice a doplňky na hlavě
+  const hat=IMG.hats[S.tomHat];
+  if(hat&&S.tomHat!=='nic'){const A=P(TP.top.x,TP.top.y+15),B=P(TP.top.x+200,TP.top.y+15),ha=Math.atan2(B.y-A.y,B.x-A.x),k=Math.hypot(B.x-A.x,B.y-A.y)/200*1.95;
+    ctx.save();ctx.setTransform(new DOMMatrix().translateSelf(A.x,A.y).rotateSelf(ha*180/Math.PI).scaleSelf(k*(EG.flip??1),k).translateSelf(-200,-60));ctx.drawImage(hat,-60,0,520,560);ctx.restore()}
+  if(EG.cap>0){const A=P(TP.top.x,TP.top.y+10),c2=EG.cap,r=gp.s*120;ctx.save();ctx.translate(A.x,A.y);ctx.rotate(ang);ctx.fillStyle='#f6faff';ctx.strokeStyle='rgba(150,185,230,.9)';ctx.lineWidth=Math.max(1.5,r*.03);
+    for(const [x,y,rx,ry] of [[0,0,1.3,.32],[-.8,.08,.5,.28],[.8,.08,.5,.28],[-.35,-.2,.55,.34],[.35,-.2,.55,.34],[0,-.4,.5,.3]]){ctx.beginPath();ctx.ellipse(x*r,y*r+(1-c2)*r*.2,rx*r*c2,ry*r*c2,0,0,7);ctx.fill();ctx.stroke()}ctx.restore()}
+}
+// skutečné oko do Tomova oka: střed z vlastních bodů oka, velikost z 3D vzdálenosti očí
+function tomRealEye(i,E,ang,dT,r,v){
+  const c=cur.e[i],k=.6*dT/cur.d3*(S.eye||1);
+  const Mi=new DOMMatrix().translateSelf(E.x,E.y).rotateSelf((ang-cur.a)*180/Math.PI).scaleSelf(k,k).translateSelf(-c.x,-c.y);
+  const rx=r*1.12*Math.min(1,ER[i]+.12),ry=r*1.02;
+  const bx=Math.max(0,Math.floor(E.x-r*1.4)),by=Math.max(0,Math.floor(E.y-r*1.4)),bw=Math.min(W,Math.ceil(E.x+r*1.4))-bx,bh=Math.min(H,Math.ceil(E.y+r*1.4))-by;
+  if(!(bw>0&&bh>0))return;
+  eyeCtx.save();eyeCtx.setTransform(1,0,0,1,0,0);eyeCtx.globalCompositeOperation='source-over';eyeCtx.clearRect(bx,by,bw,bh);eyeCtx.beginPath();eyeCtx.rect(bx,by,bw,bh);eyeCtx.clip();
+  eyeCtx.setTransform(Mi.multiply(VM));eyeCtx.filter='brightness(1.1) contrast(1.08)';eyeCtx.drawImage(frameCv,0,0);eyeCtx.filter='none';
+  eyeCtx.setTransform(1,0,0,1,E.x,E.y);eyeCtx.rotate(ang);eyeCtx.scale(1,ry/rx);
+  const g=eyeCtx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,`rgba(0,0,0,${v})`);g.addColorStop(.72,`rgba(0,0,0,${v})`);g.addColorStop(1,'rgba(0,0,0,0)');
+  eyeCtx.globalCompositeOperation='destination-in';eyeCtx.fillStyle=g;eyeCtx.fillRect(-rx*1.5,-rx*1.5,rx*3,rx*3);
+  // okraj kolem oka do tmavé srsti, ať kolem nesvítí kůže
+  const g2=eyeCtx.createRadialGradient(0,0,rx*.42,0,0,rx);g2.addColorStop(0,'rgba(22,21,23,0)');g2.addColorStop(.5,'rgba(22,21,23,.65)');g2.addColorStop(1,'rgba(22,21,23,.95)');
+  eyeCtx.globalCompositeOperation='source-atop';eyeCtx.fillStyle=g2;eyeCtx.fillRect(-rx*1.5,-rx*1.5,rx*3,rx*3);eyeCtx.restore();
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(eyeCv,bx,by,bw,bh,bx,by,bw,bh);ctx.restore()}
 function eggTick(t){
   // samy od sebe: náhodně jednou za 6–14 minut; a pusa, když našpulíš rty
   if(!EGG&&!calib&&!override){
-    if(S.eggGest&&face&&safe&&t>eggCool&&eggOk('pusa')&&(PR.pucker||0)>.7&&(PR.open||0)<.15&&(PR.tongue||0)<.3){if(!puckAt)puckAt=t;else if(t-puckAt>1300){puckAt=0;startEgg('pusa')}}else puckAt=0;
+    const kiss=['pusa','postel'].find(eggOk);
+    if(S.eggGest&&kiss&&face&&safe&&t>eggCool&&(PR.pucker||0)>.7&&(PR.open||0)<.15&&(PR.tongue||0)<.3){if(!puckAt)puckAt=t;else if(t-puckAt>1300){puckAt=0;startEgg(kiss)}}else puckAt=0;
     if(S.eggAuto){if(!eggNext)eggNext=t+(6+Math.random()*8)*60000;
-      else if(t>eggNext){eggNext=t+(6+Math.random()*8)*60000;if(face||demo){const L=Object.keys(EGGS).filter(eggOk);if(L.length)startEgg(L[Math.random()*L.length|0])}}}
+      else if(t>eggNext){eggNext=t+(6+Math.random()*8)*60000;if(face||demo){const L=[...Object.keys(EGGS),...(S.char==='tom'?['vyti','vyti']:[])].filter(eggOk);if(L.length)startEgg(L[Math.random()*L.length|0])}}}
   }
   for(const k in EG)delete EG[k];
   if(!EGG)return;
@@ -1269,7 +1675,7 @@ function drawDisco(t){
     ctx.fillStyle='#fff';for(let j=0;j<3;j++){const a=t*.002+j*2.1,q=.5+.5*Math.sin(t*.008+j*3);ctx.globalAlpha=q;starPath(ctx,bx+Math.cos(a)*r*.6,by+Math.sin(a*1.3)*r*.5,r*.28*q,t*.003);ctx.fill()}ctx.globalAlpha=1}
 }
 function drawBubble(b,placed){
-  const A=b.who==='t'?TH:KH;if(!A)return;
+  const A=b.who==='t'?TH:b.who==='b'?IC2(B2.kTop.x,B2.kTop.y):b.who==='v'?IC2(B2.vTop.x,B2.vTop.y):KH;if(!A)return;
   const fs=Math.max(14,W*.05);ctx.font=`700 ${fs}px Grandstander,Nunito,system-ui,sans-serif`;
   const tw=ctx.measureText(b.text).width,pw=tw+fs*1.3,ph=fs*1.75;
   const pop=Math.min(1,b.u/.22),al=Math.min(1,b.v/.25,b.u/.08),sc=.55+.45*(1-Math.pow(1-pop,3))+.06*Math.sin(pop*Math.PI);
@@ -1307,9 +1713,14 @@ function drawEggs(t){
       ctx.globalAlpha=al;heartPath(ctx,x,y,s);ctx.fillStyle=q.ph>3?'#ff4d7e':'#ff7aa8';ctx.fill()}
     else if(q.kind==='puff'){ctx.globalAlpha=.55*(1-u);ctx.fillStyle='#d9d2c6';ctx.beginPath();ctx.arc(q.x+q.vx*.25*a,q.y+q.vy*.15*a-H*.01*a,W*(.015+.05*u)*q.s,0,7);ctx.fill()}
     else if(q.kind==='spark'){ctx.globalAlpha=arcU(u);ctx.fillStyle='#fff6a8';starPath(ctx,q.x+q.vx*.4*a,q.y+q.vy*.4*a,W*.022*q.s,a*3+q.ph);ctx.fill()}
+    else if(q.kind==='crumb'){ctx.globalAlpha=al;ctx.fillStyle='#b98048';ctx.beginPath();ctx.arc(q.x+q.vx*.3*a,q.y+q.vy*.2*a+H*.5*a*a,W*.006*q.s,0,7);ctx.fill()}
     else if(q.kind==='snowp'){ctx.globalAlpha=al;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x+q.vx*.6*a,q.y+q.vy*.5*a+H*.4*a*a,W*.007*q.s,0,7);ctx.fill()}
     return true});
   ctx.globalAlpha=1;
+  if(EG.treat){const T=EG.treat,r=W*.034;ctx.save();ctx.translate(T.x,T.y);ctx.rotate(T.a);ctx.fillStyle='#d39a5f';ctx.strokeStyle='#7a4c22';ctx.lineWidth=Math.max(1.5,r*.1);
+    ctx.beginPath();ctx.roundRect(-r,-r*.32,2*r,r*.64,r*.2);for(const [x,y] of [[-1,-.35],[-1,.35],[1,-.35],[1,.35]]){ctx.moveTo(x*r+r*.36,y*r);ctx.arc(x*r,y*r,r*.36,0,7)}ctx.fill();ctx.stroke();ctx.restore()}
+  if(EG.howl&&KM){for(let i=0;i<3;i++){const ph=((now*.0009)+i/3)%1,rr=W*(.05+.25*ph);ctx.strokeStyle=`rgba(230,240,255,${.6*(1-ph)})`;ctx.lineWidth=Math.max(2,W*.006);ctx.beginPath();ctx.arc(KM.x,KM.y,rr,-1.45,-.35);ctx.stroke()}}
+  if(EG.dizzy&&KH){for(let i=0;i<3;i++){const a=now*.004+i*2.1;ctx.fillStyle='#ffe066';starPath(ctx,KH.x+Math.cos(a)*W*.12,KH.y+W*.06+Math.sin(a)*W*.03,W*.022,a);ctx.fill()}}
   drawDisco(t);
   if(EG.bub){const placed=[];for(const b of EG.bub)drawBubble(b,placed)}
 }

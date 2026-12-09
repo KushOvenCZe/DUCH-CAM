@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f0a">
-<title>Ovladač Kondomka</title>
+<title>Ovladač Duch kamery</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
-/* Ovladač Kondomka: Stream Deck z tlačítek, která svítí, když je věc zapnutá */
+/* Ovladač Duch kamery: Stream Deck z tlačítek, která svítí, když je věc zapnutá */
 :root{--bg:#0b0f0a;--tile:#161c13;--edge:#26301f;--lime:#b8f04a;--yellow:#ffd21f;--red:#ff5a5a;--ink:#f3f7ec;--dim:#a7b39c}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -26,6 +26,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .t.danger[aria-pressed=false]{border-color:var(--red);background:#3a1414;color:#ffd0d0}
 .wide{grid-column:span 2}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -44,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .st.bad b{color:var(--red)}.st.ok b{color:var(--lime)}
 </style>
 <div class="top">
-  <h1>Ovladač Kondomka</h1>
+  <h1>Ovladač Duch kamery</h1>
   <div class="pill"><span class="dot" id="dot"></span><span id="conn">Připojuji…</span></div>
 </div>
 <form id="pair" onsubmit="return false"><input id="code" placeholder="Kód z nastavení Duch kamery" autocomplete="off" aria-label="Kód z nastavení Duch kamery"><button id="pairBtn">Připojit</button></form>
@@ -53,8 +54,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <div class="st" id="sEyes">Skutečné oči<b>–</b></div>
   <div class="st" id="sCalib">Kalibrace<b>–</b></div>
   <div class="st" id="sNear">Blízkost<b>–</b></div>
-  <div class="st" id="sPlace">Kondomek je<b>–</b></div>
+  <div class="st" id="sPlace">Postava je<b>–</b></div>
   <div class="st" id="sFps">Snímky/s<b>–</b></div>
+</div>
+
+<h2>Postava</h2>
+<div class="grid g3">
+  <button class="t" data-k="char" data-v="kondomek">Kondomek</button>
+  <button class="t" data-k="char" data-v="tom">Tom</button>
 </div>
 
 <h2>Výrazy (drží, dokud je nevypneš)</h2>
@@ -76,9 +83,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 
 <h2>Easter eggy</h2>
 <div class="grid g3" id="eggs">
-  <button class="t" data-g="pusa">Pusa pro Veverušku</button>
-  <button class="t" data-g="objeti">Obejmutí</button>
-  <button class="t" data-g="tom">Tomík z poličky</button>
+  <button class="t" data-g="pusa" data-ch="kondomek" data-bg="loznice">Pusa pro Veverušku</button>
+  <button class="t" data-g="objeti" data-ch="kondomek" data-bg="loznice">Obejmutí</button>
+  <button class="t" data-g="tom" data-ch="kondomek">Tomík z poličky</button>
+  <button class="t" data-g="vyti" data-ch="tom">Vytí na měsíc</button>
+  <button class="t" data-g="pamlsek" data-ch="tom">Pamlsek</button>
+  <button class="t" data-g="ocas" data-ch="tom">Honička ocasu</button>
+  <button class="t" data-g="postel" data-bg="postel">Pusa v posteli</button>
   <button class="t" data-g="snih">Sněžení</button>
   <button class="t" data-g="disko">Diskotéka</button>
   <button class="t" data-g="stop">Zastavit scénku</button>
@@ -86,26 +97,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" data-b="eggGest">Pusa gestem</button>
 </div>
 
-<h2>Kde je Kondomek</h2>
+<h2>Kde je postava</h2>
 <div class="grid" id="mode">
   <button class="t" data-k="mode" data-v="auto">Podle vzdálenosti</button>
-  <button class="t" data-k="mode" data-v="stul">U stolu</button>
-  <button class="t" data-k="mode" data-v="pokoj">Poletuje po pokoji</button>
-  <button class="t" data-k="mode" data-v="volne">Stojí, kam ho dám</button>
+  <button class="t" data-k="mode" data-v="stul">Zblízka</button>
+  <button class="t" data-k="mode" data-v="pokoj">Po pokoji</button>
+  <button class="t" data-k="mode" data-v="volne">Kam ho postavím</button>
   <button class="t" data-k="mode" data-v="hlava">Sleduje hlavu</button>
   <button class="t" id="home">Vrátit na místo</button>
   <button class="t" id="calib">Zkalibrovat obličej</button>
   <button class="t" id="tcal">Naučit jazyk</button>
 </div>
 
-<h2>Pusa</h2>
-<div class="grid g3">
+<h2 data-ch="kondomek">Pusa</h2>
+<div class="grid g3" data-ch="kondomek">
   <button class="t" data-k="lips" data-v="rty">Kopíruje moje rty</button>
   <button class="t" data-k="lips" data-v="kreslena">Kreslená</button>
 </div>
 
-<h2>Hotové outfity</h2>
-<div class="grid g3">
+<h2 data-ch="tom">Tom na hlavě</h2>
+<div class="grid" data-ch="tom">
+  <button class="t" data-k="tomHat" data-v="nic">Bez ničeho</button>
+  <button class="t" data-k="tomHat" data-v="ksilt">Kšiltovka</button>
+  <button class="t" data-k="tomHat" data-v="santa">Vánoční čepice</button>
+  <button class="t" data-k="tomHat" data-v="parohy">Sobí parohy</button>
+  <button class="t" data-k="tomHat" data-v="kulich">Kulich</button>
+  <button class="t" data-k="tomHat" data-v="koruna">Koruna</button>
+</div>
+
+<h2 data-ch="kondomek">Hotové outfity</h2>
+<div class="grid g3" data-ch="kondomek">
   <button class="t" data-o="zaklad">Základ</button>
   <button class="t" data-o="vanoce">Vánoce</button>
   <button class="t" data-o="sob">Sob Rudolf</button>
@@ -114,8 +135,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" data-o="frajer">Frajer</button>
 </div>
 
-<h2>Na hlavě</h2>
-<div class="grid">
+<h2 data-ch="kondomek">Na hlavě</h2>
+<div class="grid" data-ch="kondomek">
   <button class="t" data-k="hat" data-v="ksilt">Kšiltovka</button>
   <button class="t" data-k="hat" data-v="kapuce">Kapuce</button>
   <button class="t" data-k="hat" data-v="santa">Vánoční čepice</button>
@@ -126,8 +147,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" data-k="hat" data-v="nic">Bez ničeho</button>
 </div>
 
-<h2>Oblečení a doplňky</h2>
-<div class="grid">
+<h2 data-ch="kondomek">Oblečení a doplňky</h2>
+<div data-ch="kondomek" class="grid">
   <button class="t" data-k="top" data-v="mikina">Mikina</button>
   <button class="t" data-k="top" data-v="svetr">Vánoční svetr</button>
   <button class="t" data-k="neck" data-v="sala">Šála</button>
@@ -143,7 +164,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t" data-b="voice">Artikulace podle hlasu</button>
   <button class="t" data-b="tongueOn">Rozpoznávat jazyk</button>
   <button class="t" data-b="wave">Mává</button>
-  <button class="t" data-b="edgy">Drzý režim</button>
+  <button class="t" data-b="edgy" data-ch="kondomek">Drzý režim</button>
   <button class="t" data-b="breathe">Neon dýchá</button>
   <button class="t" data-b="squirrel">Veverka žije</button>
   <button class="t" data-b="f916">Formát 9:16</button>
@@ -152,6 +173,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 
 <h2>Neony a pozadí</h2>
 <div class="grid" id="hue">
+  <button class="t sw" data-k="hue" data-v="bila" aria-label="Bílé neony"><i style="width:24px;height:24px;border-radius:50%;background:#f4f6f0"></i></button>
   <button class="t sw" data-k="hue" data-v="0" aria-label="Zelené neony"><i style="width:24px;height:24px;border-radius:50%;background:#b8f04a"></i></button>
   <button class="t sw" data-k="hue" data-v="215" aria-label="Růžové neony"><i style="width:24px;height:24px;border-radius:50%;background:#ff5fc8"></i></button>
   <button class="t sw" data-k="hue" data-v="105" aria-label="Modré neony"><i style="width:24px;height:24px;border-radius:50%;background:#4fb8ff"></i></button>
@@ -160,6 +182,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <button class="t sw" data-k="hue" data-v="315" aria-label="Žluté neony"><i style="width:24px;height:24px;border-radius:50%;background:#ffd21f"></i></button>
   <button class="t sw" data-k="hue" data-v="duha">Duha</button>
   <button class="t sw" data-k="bg" data-v="loznice">Ložnice</button>
+  <button class="t sw" data-k="bg" data-v="postel">Postel</button>
   <button class="t sw" data-k="bg" data-v="cerna">Černé</button>
   <button class="t sw" data-k="bg" data-v="zelena">Zelené plátno</button>
 </div>
@@ -185,7 +208,7 @@ pre{margin:0;padding:10px;border-radius:12px;background:var(--tile);color:var(--
 {
 const $=s=>document.querySelector(s);
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
-const ADJ=[['thin','Šířka Kondomka',.03,.65,1],['size','Velikost',.1,.5,1.8],['mouth','Citlivost pusy',.1,.5,2.5],['expr','Síla výrazů',.1,.5,2.5],['near','Ke stolu od blízkosti',.01,.08,.4],['eye','Velikost očí',.05,.7,1.3],['glow','Jas neonů',.1,0,1.5]];
+const ADJ=[['thin','Šířka Kondomka',.03,.65,1],['size','Velikost',.1,.5,1.8],['mouth','Citlivost pusy',.1,.5,2.5],['expr','Síla výrazů',.1,.5,2.5],['near','Zblízka od blízkosti',.01,.08,.4],['eye','Velikost očí',.05,.7,1.3],['glow','Jas neonů',.1,0,1.5]];
 let code=decodeURIComponent(location.hash.slice(1)).trim(),clients=[],S=null,lastT=0,stateAt=0;
 $('#adjs').innerHTML=ADJ.map(([k,l])=>`<div class="adj"><span>${l}</span><button class="t" data-adj="${k}" data-d="-1" aria-label="${l} méně">−</button><output id="o-${k}">–</output><button class="t" data-adj="${k}" data-d="1" aria-label="${l} více">+</button></div>`).join('');
 
@@ -208,12 +231,16 @@ function render(st){
   stat('#sEyes',!S.realEyes?'vypnuté':st.safe?'ukazuju':'schované',S.realEyes?st.safe:null);
   stat('#sCalib',st.calibrating?'probíhá':st.calib?'hotová':'chybí',st.calib&&!st.calibrating);
   stat('#sNear',`${Math.round(st.near*100)} / ${Math.round(S.near*100)}`,null);
-  stat('#sPlace',{stul:'u stolu',pokoj:'v pokoji',volne:'na místě',hlava:'u hlavy'}[st.st]||'–',null);
+  stat('#sPlace',{stul:'zblízka',pokoj:'v pokoji',volne:'na místě',hlava:'u hlavy',egg:'ve scénce'}[st.st]||'–',null);
   stat('#sFps',st.fps,st.fps>=20);
   document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',String((st.override||'')===b.dataset.e)));
   $('#tongue').setAttribute('aria-pressed',String(!!st.tongue));
   document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g!=='stop'&&st.egg===b.dataset.g)));
-  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(String(S[b.dataset.k])===b.dataset.v)));
+  const val=k=>k==='hue'&&S.bg==='postel'?(S.hue2||'bila'):S[k];
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(String(val(b.dataset.k))===b.dataset.v)));
+  // ukázat jen to, co k postavě a pozadí patří
+  const ch=S.char||'kondomek';document.querySelectorAll('[data-ch]').forEach(el=>{el.hidden=el.dataset.ch!==ch||(el.dataset.bg&&el.dataset.bg!==S.bg)});
+  document.querySelectorAll('[data-bg]:not([data-ch])').forEach(el=>{el.hidden=el.dataset.bg!==S.bg});
   document.querySelectorAll('[data-b]').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.b])));
   ADJ.forEach(([k])=>{const v=S[k];$('#o-'+k).textContent=k==='near'?Math.round(v*100):(+v).toFixed(2).replace(/\.?0+$/,'')});
   $('#diag').textContent=`Verze ${st.v} · výpočet ${st.calc} · obličejů ${st.faces} · jas obrazu ${st.bright}\njazyk viděn: ${st.tongueSeen?'ano':'ne'} · jazyk naučený: ${st.tcal?'ano':'ne'}\npusa ${st.mouth?st.mouth.o:'–'} (${st.mouth?st.mouth.src:''}) · hlas ${st.mouth?st.mouth.v:'–'} F1 ${st.mouth?st.mouth.f1:''} F2 ${st.mouth?st.mouth.f2:''}\n${st.dbg||''} · trvalý výraz: ${st.override||'žádný'}`;
