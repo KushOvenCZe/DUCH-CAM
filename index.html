@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <button class="go" id="go">Zapnout kameru</button>
     <p style="margin:14px 0 0"><button id="demo" style="min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #b8f04a;background:transparent;color:#f3f7ec;cursor:pointer">Ukázka bez kamery</button></p>
     <div id="msg" role="status"></div>
-    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 40</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#b3bfa8">Verze 41</p>
   </div>
 </div>
 
@@ -168,7 +168,7 @@ input[type=range]{width:100%;height:40px;accent-color:var(--lime)}
   <details class="sec" data-s="vypocet"><summary>Výpočet</summary><div class="body">
     <div class="row"><span>Rozpoznání obličeje běží na (po změně stránku obnov)</span><div class="seg" id="calc"><button data-v="cpu">Procesoru (spolehlivé)</button><button data-v="gpu">Grafice (rychlejší, ne na všech telefonech)</button></div></div>
   </div></details>
-  <p class="sub ver">Verze 40</p>
+  <p class="sub ver">Verze 41</p>
 </div>
 
 <script src="mqtt.min.js" defer></script>
@@ -467,7 +467,7 @@ function drawScene(t){
 }
 
 /* ---------- dálkové ovládání (MQTT přes veřejný server, jen příkazy a stav) ---------- */
-const VERSION=40;
+const VERSION=41;
 const RM={cl:null,state:'vypnuto',errs:[],code:null};
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));let c='';for(const x of r)c+=a[x%a.length];try{localStorage.setItem('duchCode',c)}catch(e){}return c};
 try{RM.code=localStorage.getItem('duchCode')}catch(e){}if(!RM.code)RM.code=newCode();
@@ -1418,7 +1418,9 @@ function drawNight(t){
   ctx.fillStyle='rgba(190,170,110,.35)';for(const [x,y,s] of [[-.3,-.2,.22],[.25,.15,.16],[-.05,.4,.12],[.35,-.35,.1]]){ctx.beginPath();ctx.arc(mx+x*r,my+y*r,s*r,0,7);ctx.fill()}
   ctx.restore()}
 /* ---------- Tom: druhá postava. Malovaný pes ohýbaný sítí ve WebGL (hlava, uši, obočí, čelist, ocas, tlapka) ---------- */
-const TOMA=ldImg('tom_atlas.webp?v=37');
+const TOMA=ldImg('tom_atlas.webp?v=41'),TOMM=ldImg('tom_tlama.webp?v=41');
+// namalované tlamy (od Dana): 0 pootevřená, 1 vyplazený jazyk, 2 štěká, 3 špička jazyka; výřez x 930–1370, y 360–860
+const TMB=[930,360,1370,860];
 const TWD=1580,THD=1940,TST=16,TATL=2048;
 // body v obrázku Toma (px)
 const TP={eyeL:{x:1050,y:260},eyeR:{x:1268,y:268},mid:{x:1159,y:264},mouth:{x:1150,y:522},neck:{x:1150,y:730},top:{x:1158,y:70},
@@ -1465,39 +1467,41 @@ function tDef(x,y,w,o){
     const hx=TP.neck.x+dx*o.c-dy*o.s+o.hx,hy=TP.neck.y+dx*o.s+dy*o.c+o.hy;X+=(hx-X)*w[0];Y+=(hy-Y)*w[0]}
   return[X,Y]}
 // sítě: hlavní obrázek, vousy (čelist), přední tlapka
-function tGrid(x0,y0,x1,y1,u0,v0){const nx=Math.ceil((x1-x0)/TST)+1,ny=Math.ceil((y1-y0)/TST)+1,n=nx*ny;
+function tGrid(x0,y0,x1,y1,u0,v0,ts=TATL){const nx=Math.ceil((x1-x0)/TST)+1,ny=Math.ceil((y1-y0)/TST)+1,n=nx*ny;
   const base=new Float32Array(n*2),uv=new Float32Array(n*2),W8=new Float32Array(n*NW),idx=new Uint16Array((nx-1)*(ny-1)*6);let k=0;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=Math.min(x1,x0+i*TST),y=Math.min(y1,y0+j*TST),q=j*nx+i;base[q*2]=x;base[q*2+1]=y;uv[q*2]=(u0+x-x0)/TATL;uv[q*2+1]=(v0+y-y0)/TATL;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=Math.min(x1,x0+i*TST),y=Math.min(y1,y0+j*TST),q=j*nx+i;base[q*2]=x;base[q*2+1]=y;uv[q*2]=(u0+x-x0)/ts;uv[q*2+1]=(v0+y-y0)/ts;
     const w=tWeights(x,y);for(let c=0;c<NW;c++)W8[q*NW+c]=w[c]}
   for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;idx.set([a,b,c,b,d,c],k);k+=6}
   return{n,base,uv,W8,idx,pos:new Float32Array(n*2)}}
 const TG={main:null,beard:null,paw:null,gl:null,cv:null,ok:false,fail:false,o:null};
 function tomInit(){
-  if(TG.ok||TG.fail||!TOMA.naturalWidth)return TG.ok;
+  if(TG.ok||TG.fail||!TOMA.naturalWidth||!TOMM.naturalWidth)return TG.ok;
   try{
-    TG.main=tGrid(0,0,TWD,THD,0,0);TG.beard=tGrid(1036,506,1268,712,1600,0);TG.paw=tGrid(1228,1240,1510,1812,1600,230);
+    TG.main=tGrid(0,0,TWD,THD,0,0);TG.paw=tGrid(1228,1240,1510,1812,1600,230);
+    TG.mouths=[0,1,2,3].map(k=>tGrid(TMB[0],TMB[1],TMB[2],TMB[3],(k%2)*512,(k>>1)*512,1024));
     const c=document.createElement('canvas'),gl=c.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:true});
     if(!gl)throw new Error('WebGL není');
     const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
     const pr=gl.createProgram();
     gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec2 u;uniform mat3 M;varying vec2 v;void main(){vec3 q=M*vec3(p,1.);gl_Position=vec4(q.xy,0.,1.);v=u;}'));
-    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D T;void main(){gl_FragColor=texture2D(T,v);}'));
+    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D T;uniform float A;void main(){gl_FragColor=texture2D(T,v)*A;}'));
     gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error('program');
     gl.useProgram(pr);
-    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,TOMA);gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    for(const G of [TG.main,TG.beard,TG.paw]){G.pb=gl.createBuffer();G.ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,G.ub);gl.bufferData(gl.ARRAY_BUFFER,G.uv,gl.STATIC_DRAW);
+    const mkTex=img=>{const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return tex};
+    TG.tex=mkTex(TOMA);TG.texM=mkTex(TOMM);
+    for(const G of [TG.main,TG.paw,...TG.mouths]){G.pb=gl.createBuffer();G.ub=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,G.ub);gl.bufferData(gl.ARRAY_BUFFER,G.uv,gl.STATIC_DRAW);
       G.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,G.idx,gl.STATIC_DRAW)}
-    TG.ap=gl.getAttribLocation(pr,'p');TG.au=gl.getAttribLocation(pr,'u');TG.uM=gl.getUniformLocation(pr,'M');
+    TG.ap=gl.getAttribLocation(pr,'p');TG.au=gl.getAttribLocation(pr,'u');TG.uM=gl.getUniformLocation(pr,'M');TG.uA=gl.getUniformLocation(pr,'A');
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     TG.gl=gl;TG.cv=c;TG.ok=true;
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();TG.ok=false;TG.fail=true;logErr('Tom: WebGL se ztratil, kreslím jednodušeji')});
   }catch(e){TG.fail=true;logErr('Tom: '+e.message+' – kreslím jednodušeji')}
   return TG.ok}
 // stav Toma z výrazu (PR), hlasu (MOUTH) a scének (EG)
-const TS={eL:0,eR:0,eLv:0,eRv:0,prevA:0,blinkAt:-1e9,nextBlink:2000,wagA:0,tongue:0};
+const MW=[0,0,0,0];const TS={eL:0,eR:0,eLv:0,eRv:0,prevA:0,blinkAt:-1e9,nextBlink:2000,wagA:0,tongue:0};
 function tomState(t,dt){
   const hy=clamp((PR.hy||0)+tomWalk*.8,-1.5,1.5),hp=clamp(PR.hp||0,-1.2,1.2),form=PR.form||0,surp=Math.max(0,PR.surp||0,((PR.bLi||0)+(PR.bRi||0))/2-.3);
   const roll=(gp?gp.a*.8:0)+(EG.headRoll||0),da=roll-TS.prevA;TS.prevA=roll;
@@ -1509,8 +1513,13 @@ function tomState(t,dt){
   const bL=clamp(((PR.bLi||0)+(PR.bLo||0))/2,-1,1.2),bR=clamp(((PR.bRi||0)+(PR.bRo||0))/2,-1,1.2);
   const sm=Math.max(0,form),fl=clamp(PR.fL??form,-1,1),fr=clamp(PR.fR??form,-1,1),pk=clamp(PR.pucker||0,0,1),stc=clamp(PR.stretch||0,0,1);
   // pusa: otevírá se víc než dřív; s vyplazeným jazykem aspoň trochu
-  const tqo=(S.tongueOn||forceTongue||EG.face?.tongue)?(PR.tongue||0):0;
-  const drop=Math.max(Math.pow(clamp(MOUTH.open||0,0,1),.8)*52+sm*10+clamp(PR.sneer||0,0,1)*8,tqo*34,(EG.pant||0)*30,pk*10);
+  const tqo=forceTongue?1:(S.tongueOn||EG.face?.tongue)?(PR.tongue||0):0;
+  // která namalovaná tlama: pootevřená / štěkání podle otevření, jazyk venku při vyplazení nebo smíchu, špička jazyka při pusince
+  const op=Math.max(clamp(MOUTH.open||0,0,1),sm*.3,clamp(PR.sneer||0,0,1)*.25);
+  const pant=clamp(Math.max(tqo,EG.pant||0,PR.form>.7&&op>.3?(PR.form-.7)*3:0),0,1);
+  const bark=ss(.42,.62,op)*(1-pant),slight=ss(.07,.2,op)*(1-bark)*(1-pant),blep=ss(.35,.65,pk)*(1-pant)*(1-bark)*(1-slight);
+  for(const [k,v] of [[0,slight],[1,pant],[2,bark],[3,blep]])MW[k]=lerp(MW[k],v,.45);
+  const drop=0;
   // ocas: v klidu líně, při úsměvu a radosti rychle
   const happy=clamp(Math.max(form,0)*1.4+(EG.wag||0),0,1.5),wf=1.1+happy*2.2,wa=.05+happy*.18;
   TS.wagA+=dt/1000*Math.PI*2*wf;
@@ -1543,15 +1552,18 @@ function tomDraw(t){
       gl.bindBuffer(gl.ARRAY_BUFFER,G.pb);gl.bufferData(gl.ARRAY_BUFFER,Q,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(TG.ap);gl.vertexAttribPointer(TG.ap,2,gl.FLOAT,false,0,0);
       gl.bindBuffer(gl.ARRAY_BUFFER,G.ub);gl.enableVertexAttribArray(TG.au);gl.vertexAttribPointer(TG.au,2,gl.FLOAT,false,0,0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G.ib);gl.drawElements(gl.TRIANGLES,G.idx.length,gl.UNSIGNED_SHORT,0)};
+    gl.bindTexture(gl.TEXTURE_2D,TG.tex);gl.uniform1f(TG.uA,1);
     draw(TG.main,(x,y,w)=>tDef(x,y,w,o));
-    const jw=[1,0,0,0,0,0,0,0,0];
-    draw(TG.beard,(x,y,w)=>{const [X,Y]=rotP(x,y+o.drop,TP.mouth,(PR.mx||0)*.05);jw[1]=w[1];return tDef(X,Y,jw,o)});
+    // tlama: plynulé prolnutí namalovaných variant (pořadí a průhlednost tak, aby součet vah seděl)
+    gl.bindTexture(gl.TEXTURE_2D,TG.texM);let acc=1-MW.reduce((a,b)=>a+b,0);
+    for(let k=0;k<4;k++){if(MW[k]<.01){acc+=MW[k];continue}acc+=MW[k];gl.uniform1f(TG.uA,clamp(MW[k]/Math.max(acc,1e-3),0,1));draw(TG.mouths[k],(x,y,w)=>tDef(x,y,w,o))}
+    gl.bindTexture(gl.TEXTURE_2D,TG.tex);gl.uniform1f(TG.uA,1);
     draw(TG.paw,(x,y)=>rotP(x,y,TP.elbow,o.pawA));
     ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(c,0,0);
   }else if(TOMA.naturalWidth){
     // náhradní kreslení bez WebGL: obrázek se jen natáčí
     ctx.save();ctx.setTransform(V);ctx.drawImage(TOMA,0,0,TWD,THD,0,0,TWD,THD);
-    ctx.drawImage(TOMA,1600,0,232,206,1036,506+o.drop,232,206);ctx.drawImage(TOMA,1600,230,282,572,1228,1240,282,572);ctx.restore();
+    ctx.drawImage(TOMA,1600,230,282,572,1228,1240,282,572);ctx.restore();
   }else return;
   // kotvy pro bubliny a scénky
   const eL=P(TP.eyeL.x,TP.eyeL.y),eR=P(TP.eyeR.x,TP.eyeR.y);
@@ -1570,23 +1582,12 @@ function tomDraw(t){
     // víčka (mrknutí), když nejsou skutečné oči
     const bl=Math.max(v>.5?0:autoB,BLK[i],Math.max(0,PR.form||0)*.22);
     if(bl>.05){ctx.save();ctx.translate(E.x,E.y);ctx.rotate(ang);ctx.beginPath();ctx.ellipse(0,0,r*1.15,r*1.1,0,0,7);ctx.clip();
-      const ly=-r*1.1+bl*r*2.1;const g=ctx.createLinearGradient(0,-r,0,ly);g.addColorStop(0,'#141315');g.addColorStop(1,'#2a292b');ctx.fillStyle=g;
+      const ly=-r*1.1+bl*r*2.1;const g=ctx.createLinearGradient(0,-r,0,ly);g.addColorStop(0,'#0e0d0f');g.addColorStop(1,'#1c1b1d');ctx.fillStyle=g;
       ctx.beginPath();ctx.moveTo(-r*1.3,-r*1.3);ctx.lineTo(r*1.3,-r*1.3);ctx.lineTo(r*1.3,ly);ctx.quadraticCurveTo(0,ly+r*.35*bl,-r*1.3,ly);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='rgba(120,118,114,.8)';ctx.lineWidth=Math.max(1.5,r*.08);ctx.beginPath();ctx.moveTo(-r*1.05,ly);ctx.quadraticCurveTo(0,ly+r*.35*bl,r*1.05,ly);ctx.stroke();ctx.restore()}
+      ctx.strokeStyle='rgba(70,68,66,.7)';ctx.lineWidth=Math.max(1.2,r*.06);ctx.beginPath();ctx.moveTo(-r*1.05,ly);ctx.quadraticCurveTo(0,ly+r*.35*bl,r*1.05,ly);ctx.stroke();ctx.restore()}
   }
   // jazyk: vyplazený, při smíchu a v scénkách
   const tq=(S.tongueOn||forceTongue||EG.face?.tongue)?(PR.tongue||0):0;
-  TS.tongue=lerp(TS.tongue,Math.max(tq,(EG.pant||0),PR.form>.75&&(MOUTH.open||0)>.3?.3:0,clamp(PR.pucker||0,0,1)>.45?.14:0),.25);
-  if(TS.tongue>.03){const M0=P(TP.mouth.x,TP.mouth.y+18+o.drop*.7);ctx.save();ctx.translate(M0.x,M0.y);ctx.rotate(ang);ctx.scale(gp.s,gp.s);
-    const w=40,L=18+TS.tongue*112,sw=Math.sin(t*.004)*3*TS.tongue;
-    const g=ctx.createLinearGradient(0,0,0,L);g.addColorStop(0,'#5c1a26');g.addColorStop(.3,'#b55a6e');g.addColorStop(.8,'#d9808f');g.addColorStop(1,'#df8c9a');
-    ctx.filter=`blur(${Math.max(.4,1.2/Math.max(gp.s,.2)*.3)}px)`;
-    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-w*.78,0);ctx.bezierCurveTo(-w*.98,L*.5,-w*.9+sw,L*.95,sw,L);ctx.bezierCurveTo(w*.9+sw,L*.95,w*.98,L*.5,w*.78,0);ctx.closePath();ctx.fill();ctx.filter='none';
-    ctx.strokeStyle='rgba(110,30,48,.4)';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,L*.12);ctx.quadraticCurveTo(sw*.5,L*.5,sw*.8,L*.78);ctx.stroke();
-    ctx.fillStyle='rgba(255,235,240,.18)';ctx.beginPath();ctx.ellipse(-w*.38,L*.58,w*.12,L*.14,-.25,0,7);ctx.fill();
-    // kořen jazyka schovaný ve stínu pod knírem
-    const g3=ctx.createLinearGradient(0,0,0,L*.35);g3.addColorStop(0,'rgba(12,4,6,.95)');g3.addColorStop(1,'rgba(12,4,6,0)');ctx.fillStyle=g3;ctx.fillRect(-w*1.05,-2,w*2.1,L*.35);
-    ctx.restore()}
   // čepice a doplňky na hlavě
   const hat=IMG.hats[S.tomHat];
   if(hat&&S.tomHat!=='nic'){const A=P(TP.top.x,TP.top.y+15),B=P(TP.top.x+200,TP.top.y+15),ha=Math.atan2(B.y-A.y,B.x-A.x),k=Math.hypot(B.x-A.x,B.y-A.y)/200*1.95;
