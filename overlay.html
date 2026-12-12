@@ -21,6 +21,8 @@ const NASTAVENI = {
   pozadi: 0.45,           // tmavé pozadí: 0 = žádné, 0.5 = poloprůhledné, 1 = plné
   barvaPozadi: '#000000', // barva pozadí (hex)
   zaobleni: 24,           // zaoblení rohů pozadí v pixelech
+  fronta: true,           // panel s frontou přání a oznámení nad overlayem
+  frontaRadku: 5,         // kolik písniček z fronty se ukáže najednou
   port: 8765,             // port pomocníka v počítači
 };
 // ==================================================
@@ -41,8 +43,13 @@ const BARVA_POZADI = (() => {
   return /^[0-9a-fA-F]{6}$/.test(v) ? '#' + v : '#000000';
 })();
 const ZAOBLENI = num('zaobleni', 0, 80);
+const FRONTA = !['0', 'false', 'ne', 'off'].includes(String(opt('fronta')).toLowerCase());
+const RADKU = Math.round(num('frontaRadku', 1, 10));
 const NEON = ['#ff00a0', '#00ffe6'];
-const BASE = STYL === 'b' ? { w: 520, h: 540 } : { w: 520, h: 150 };
+const BAR = STYL === 'b' ? { w: 520, h: 540 } : { w: 520, h: 150 };
+// Nad overlayem je volné (průhledné) místo pro frontu přání a oznámení.
+const QH = FRONTA ? 90 + (RADKU + 1) * 30 : 0;
+const BASE = { w: BAR.w, h: BAR.h + QH };
 const FPS = 30;
 const FONT = 'Arial, "Segoe UI", sans-serif';
 
@@ -90,6 +97,13 @@ function connect() {
         img.onload = () => { st.cover = img; };
         img.src = m.cover;
       } else st.cover = null;
+    } else if (m.type === 'queue') {
+      ui.queue = m;
+      ui.queueStart = performance.now();
+      ui.queueUntil = ui.queueStart + (m.show || 8) * 1000;
+    } else if (m.type === 'notice') {
+      ui.notices.push(m);
+      if (ui.notices.length > 3) ui.notices.shift();
     } else if (m.type === 'state') {
       st.hasTrack = m.hasTrack;
       if (m.hasTrack) {
@@ -130,8 +144,8 @@ function outlined(text, x, y, size, color) {
   ctx.fillText(text, x, y);
 }
 
-function fit(text, size, maxW) {
-  ctx.font = `bold ${size}px ${FONT}`;
+function fit(text, size, maxW, weight = 'bold') {
+  ctx.font = `${weight} ${size}px ${FONT}`;
   if (ctx.measureText(text).width <= maxW) return text;
   let t = text;
   while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
@@ -204,9 +218,9 @@ function drawPanel() {
   ctx.globalAlpha *= POZADI;
   ctx.fillStyle = BARVA_POZADI;
   ctx.beginPath();
-  const r = Math.min(ZAOBLENI, BASE.h / 2);
-  if (ctx.roundRect) ctx.roundRect(1, 1, BASE.w - 2, BASE.h - 2, r);
-  else ctx.rect(1, 1, BASE.w - 2, BASE.h - 2);
+  const r = Math.min(ZAOBLENI, BAR.h / 2);
+  if (ctx.roundRect) ctx.roundRect(1, 1, BAR.w - 2, BAR.h - 2, r);
+  else ctx.rect(1, 1, BAR.w - 2, BAR.h - 2);
   ctx.fill();
   ctx.restore();
 }
@@ -241,7 +255,7 @@ function drawC(now, rot, dt) {
   drawRing(smooth.ring, cx, cy, 40, 30, rot, 5, 2.5);
   drawCover(cx, cy, 34);
 
-  const left = 165, boxW = BASE.w - left - 14;
+  const left = 165, boxW = BAR.w - left - 14;
   marquee(st.title, left, 46, boxW, 22, dt);
 
   const time = `${fmt(currentProgress(now))} / ${fmt(st.duration)}`;
@@ -269,6 +283,132 @@ function drawC(now, rot, dt) {
   ctx.fillRect(left, 136, boxW * p, 4);
 }
 
+// --- Fronta přání a oznámení (nad overlayem) ----------------------------------
+const ui = { queue: null, queueStart: 0, queueUntil: 0, notices: [], notice: null, noticeStart: 0, noticeMs: 4500 };
+const NOTICE_MS = 4500, FADE_MS = 280;
+const NOTICE_STYL = {
+  ok:   { color: '#2ee6a6', icon: '+' },
+  err:  { color: '#ff5a5a', icon: '×' },
+  skip: { color: '#ffb020', icon: '»' },
+  now:  { color: '#00ffe6', icon: '♪' },
+  info: { color: '#b8b8c8', icon: 'i' },
+};
+
+function fade(now, start, end) {
+  return Math.max(0, Math.min(1, (now - start) / FADE_MS, (end - now) / FADE_MS));
+}
+
+function roundBox(x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+}
+
+function plain(text, x, y, size, color, weight = 'bold') {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function panelBg(x, y, w, h) {
+  roundBox(x, y, w, h, Math.min(16, ZAOBLENI || 16));
+  ctx.fillStyle = BARVA_POZADI;
+  ctx.save(); ctx.globalAlpha *= Math.max(0.82, POZADI); ctx.fill(); ctx.restore();
+}
+
+function updateUi(now) {
+  const queueOn = ui.queue && now < ui.queueUntil;
+  if (ui.notice && now > ui.noticeStart + ui.noticeMs) ui.notice = null;
+  // Když čeká víc oznámení, právě zobrazené se zkrátí, ať se nehromadí zpoždění.
+  if (ui.notice && ui.notices.length && now - ui.noticeStart > 1800) {
+    ui.noticeMs = Math.min(ui.noticeMs, now - ui.noticeStart + FADE_MS);
+  }
+  if (!ui.notice && !queueOn && ui.notices.length) {
+    ui.notice = ui.notices.shift();
+    ui.noticeStart = now;
+    ui.noticeMs = ui.notices.length ? 2400 : NOTICE_MS;
+  }
+  return queueOn || !!ui.notice;
+}
+
+function drawQueue(now) {
+  const q = ui.queue;
+  const a = fade(now, ui.queueStart, ui.queueUntil);
+  if (a <= 0) return;
+  const items = q.items || [];
+  const shown = items.slice(0, RADKU);
+  const extra = items.length - shown.length;
+  const rows = Math.max(1, shown.length) + (q.now ? 1 : 0);
+  const h = 46 + rows * 30 + (extra > 0 ? 22 : 0) + 8;
+  const x = 0, w = BASE.w, y = QH - 10 - h;
+  const [c1, c2] = st.colors;
+
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(0, (1 - a) * 14);
+  panelBg(x, y, w, h);
+  ctx.fillStyle = c1;
+  ctx.fillRect(x + 18, y + 40, w - 36, 2);
+
+  ctx.textAlign = 'left';
+  plain('Fronta přání', x + 18, y + 29, 19, '#fff');
+  ctx.textAlign = 'right';
+  const souhrn = items.length
+    ? `${items.length} ${items.length === 1 ? 'písnička' : items.length < 5 ? 'písničky' : 'písniček'} · ${q.celkem}`
+    : '';
+  plain(souhrn, x + w - 18, y + 29, 14, '#bbb', 'normal');
+
+  let ry = y + 46 + 21;
+  const row = (idx, idxColor, title, nick, len, titleColor) => {
+    ctx.textAlign = 'left';
+    plain(idx, x + 18, ry, 15, idxColor);
+    ctx.textAlign = 'right';
+    plain(len, x + w - 18, ry, 15, '#fff');
+    ctx.font = `bold 15px ${FONT}`;
+    const lenW = ctx.measureText(len).width;
+    const nickTxt = fit('@' + nick, 14, 120, 'normal');
+    plain(nickTxt, x + w - 30 - lenW, ry, 14, c2, 'normal');
+    ctx.font = `normal 14px ${FONT}`;
+    const nickW = ctx.measureText(nickTxt).width;
+    ctx.textAlign = 'left';
+    const maxT = w - 18 - 44 - 30 - lenW - 14 - nickW;
+    plain(fit(title, 15, maxT), x + 44, ry, 15, titleColor);
+    ry += 30;
+  };
+
+  if (q.now) row('▶', c2, `${q.now.title} – ${q.now.artist}`, q.now.nick, q.now.delka, '#fff');
+  if (!shown.length) {
+    ctx.textAlign = 'left';
+    plain('Fronta je prázdná. Napiš !play a název písničky', x + 18, ry, 15, '#ddd', 'normal');
+    ry += 30;
+  }
+  shown.forEach((it, i) => row(`${i + 1}.`, c1, `${it.title} – ${it.artist}`, it.nick, it.delka, '#eee'));
+  if (extra > 0) {
+    ctx.textAlign = 'left';
+    plain(`+ ${extra} další`, x + 44, ry - 6, 13, '#aaa', 'normal');
+  }
+  ctx.restore();
+}
+
+function drawNotice(now) {
+  const n = ui.notice;
+  const a = fade(now, ui.noticeStart, ui.noticeStart + ui.noticeMs);
+  if (a <= 0) return;
+  const look = NOTICE_STYL[n.kind] || NOTICE_STYL.info;
+  const h = 58, x = 0, w = BASE.w, y = QH - 10 - h;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(0, (1 - a) * 14);
+  panelBg(x, y, w, h);
+  ctx.fillStyle = look.color;
+  roundBox(x + 12, y + 11, 36, 36, 18); ctx.fill();
+  ctx.textAlign = 'center';
+  plain(look.icon, x + 30, y + 36, 24, '#111');
+  ctx.textAlign = 'left';
+  plain(fit(n.title || '', 18, w - 76), x + 60, y + 26, 18, '#fff');
+  if (n.sub) plain(fit(n.sub, 14, w - 76, 'normal'), x + 60, y + 47, 14, '#ccc', 'normal');
+  ctx.restore();
+}
+
 // --- Hlavní smyčka (omezená na 30 fps kvůli zátěži) ---------------------------
 let last = performance.now(), rot = 0;
 function frame(now) {
@@ -283,7 +423,8 @@ function frame(now) {
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
-  if (st.alpha < 0.01) return;
+  const uiOn = FRONTA && st.connected && updateUi(now);
+  if (st.alpha < 0.01 && !uiOn) return;
 
   updateSmooth(smooth.ring, ringGetter, dt);
   if (STYL === 'c') updateSmooth(smooth.line, lineGetter, dt);
@@ -292,14 +433,22 @@ function frame(now) {
   const s = Math.min(W / BASE.w, H / BASE.h);
   const ox = (W - BASE.w * s) / 2, oy = (H - BASE.h * s) / 2;
   ctx.setTransform(DPR * s, 0, 0, DPR * s, DPR * ox, DPR * oy);
-  ctx.globalAlpha = st.alpha;
   // Nic se nikdy nevykreslí mimo plochu overlaye.
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, BASE.w, BASE.h); ctx.clip();
-  drawPanel();
-  if (STYL === 'b') drawB(now, rot, dt); else drawC(now, rot, dt);
+  if (st.alpha >= 0.01) {
+    ctx.save();
+    ctx.globalAlpha = st.alpha;
+    ctx.translate(0, QH);
+    drawPanel();
+    if (STYL === 'b') drawB(now, rot, dt); else drawC(now, rot, dt);
+    ctx.restore();
+  }
+  if (uiOn) {
+    if (ui.queue && now < ui.queueUntil) drawQueue(now);
+    else if (ui.notice) drawNotice(now);
+  }
   ctx.restore();
-  ctx.globalAlpha = 1;
 }
 requestAnimationFrame(frame);
 </script>
